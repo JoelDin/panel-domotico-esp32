@@ -1,0 +1,280 @@
+# GENERADO por tools/gen_plano.py — no editar a mano
+- obj:
+    x: 25
+    y: 167
+    width: 556
+    height: 296
+    bg_color: 0x161B22
+    bg_opa: COVER
+    radius: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- line:
+    points: [{x: 4, y: 167}, {x: 25, y: 103}, {x: 581, y: 103}, {x: 602, y: 167}, {x: 4, y: 167}]
+    line_width: 3
+    line_color: 0x8A93A0
+    line_rounded: true
+- line:
+    points: [{x: 25, y: 167}, {x: 25, y: 463}]
+    line_width: 3
+    line_color: 0x8A93A0
+    line_rounded: true
+- line:
+    points: [{x: 581, y: 167}, {x: 581, y: 463}]
+    line_width: 3
+    line_color: 0x8A93A0
+    line_rounded: true
+- line:
+    points: [{x: 4, y: 463}, {x: 602, y: 463}]
+    line_width: 3
+    line_color: 0x8A93A0
+    line_rounded: true
+- line:
+    points: [{x: 25, y: 315}, {x: 581, y: 315}]
+    line_width: 2
+    line_color: 0x4A5260
+    line_rounded: true
+- obj:
+    id: pfg_1_0
+    x: 126
+    y: 347
+    width: 74
+    height: 58
+    bg_color: 0x2B5070
+    bg_opa: COVER
+    radius: 2
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 3
+    border_color: 0xB8BEC7
+    clickable: false
+    checked:
+      bg_color: 0xE2B95A
+    widgets:
+      - obj:
+          id: pfb_sala
+          align: TOP_MID
+          width: 100%
+          height: 52
+          bg_color: 0x6B7686
+          bg_opa: COVER
+          border_width: 0
+          radius: 0
+          pad_all: 0
+          scrollable: false
+          clickable: false
+          widgets:
+          - obj: {x: 0, y: 5, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 12, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 19, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 26, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 33, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 40, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 47, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+- button:
+    id: pfc_sala
+    x: 103
+    y: 414
+    width: 119
+    height: 26
+    bg_color: 0x262E3A
+    bg_opa: COVER
+    radius: 13
+    border_width: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    pressed:
+      bg_color: 0x3A4555
+    widgets:
+      - label:
+          id: pfl_sala
+          text: "Salón · 100%"
+          align: CENTER
+          text_font: f_small
+          text_color: 0xFFFFFF
+    on_click:
+      - script.execute:
+          id: open_cover
+          i: 0
+- obj:
+    id: pfg_1_1
+    x: 337
+    y: 347
+    width: 74
+    height: 58
+    bg_color: 0x2B5070
+    bg_opa: COVER
+    radius: 2
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 3
+    border_color: 0xB8BEC7
+    clickable: false
+    checked:
+      bg_color: 0xE2B95A
+    widgets:
+      - obj:
+          id: pfb_cocina
+          align: TOP_MID
+          width: 100%
+          height: 52
+          bg_color: 0x6B7686
+          bg_opa: COVER
+          border_width: 0
+          radius: 0
+          pad_all: 0
+          scrollable: false
+          clickable: false
+          widgets:
+          - obj: {x: 0, y: 5, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 12, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 19, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 26, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 33, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 40, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 47, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+- button:
+    id: pfc_cocina
+    x: 310
+    y: 414
+    width: 129
+    height: 26
+    bg_color: 0x262E3A
+    bg_opa: COVER
+    radius: 13
+    border_width: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    pressed:
+      bg_color: 0x3A4555
+    widgets:
+      - label:
+          id: pfl_cocina
+          text: "Cociña · 100%"
+          align: CENTER
+          text_font: f_small
+          text_color: 0xFFFFFF
+    on_click:
+      - script.execute:
+          id: open_cover
+          i: 2
+- obj:
+    x: 374
+    y: 204
+    width: 69
+    height: 53
+    bg_color: 0x2B5070
+    bg_opa: COVER
+    radius: 2
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 3
+    border_color: 0xB8BEC7
+    clickable: false
+    widgets:
+      - obj:
+          id: pfb_bano_arriba
+          align: TOP_MID
+          width: 100%
+          height: 47
+          bg_color: 0x6B7686
+          bg_opa: COVER
+          border_width: 0
+          radius: 0
+          pad_all: 0
+          scrollable: false
+          clickable: false
+          widgets:
+          - obj: {x: 0, y: 5, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 12, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 19, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 26, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 33, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 40, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+- button:
+    id: pfc_bano_arriba
+    x: 351
+    y: 266
+    width: 115
+    height: 26
+    bg_color: 0x262E3A
+    bg_opa: COVER
+    radius: 13
+    border_width: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    pressed:
+      bg_color: 0x3A4555
+    widgets:
+      - label:
+          id: pfl_bano_arriba
+          text: "Baño · 100%"
+          align: CENTER
+          text_font: f_small
+          text_color: 0xFFFFFF
+    on_click:
+      - script.execute:
+          id: open_cover
+          i: 10
+- obj:
+    x: 131
+    y: 204
+    width: 64
+    height: 53
+    bg_color: 0x1D2733
+    bg_opa: COVER
+    radius: 2
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 3
+    border_color: 0xB8BEC7
+    clickable: false
+- obj:
+    id: pfh_1_0
+    x: 45
+    y: 319
+    width: 34
+    height: 34
+    bg_color: 0xF5B841
+    bg_opa: TRANSP
+    radius: 17
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+    checked:
+      bg_opa: 35%
+- obj:
+    id: pfx_1_0
+    x: 57
+    y: 328
+    width: 10
+    height: 16
+    bg_color: 0x4A5260
+    bg_opa: COVER
+    radius: 3
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+    checked:
+      bg_color: 0xF5B841

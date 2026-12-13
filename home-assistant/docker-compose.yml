@@ -1,0 +1,18 @@
+# Home Assistant Container en la Raspberry Pi (DietPi, arm64)
+# Fuente de verdad: este archivo del repo. En la Pi, /opt/homeassistant/docker-compose.yml
+# es una copia desplegada desde el PC (ver README → "Despliegue en la Pi").
+services:
+  homeassistant:
+    container_name: homeassistant
+    # Versión fijada: para actualizar, cambiar el tag aquí y hacer `docker compose pull && docker compose up -d`
+    image: ghcr.io/home-assistant/home-assistant:2026.10
+    volumes:
+      # Ruta absoluta: la config vive siempre en la Pi, nunca dentro del repo
+      - /opt/homeassistant/config:/config
+      - /etc/localtime:/etc/localtime:ro
+      - /run/dbus:/run/dbus:ro
+    environment:
+      TZ: Europe/Madrid
+    # host: necesario para descubrir dispositivos Tuya (UDP 6666/6667) y ESPHome (mDNS)
+    network_mode: host
+    restart: unless-stopped

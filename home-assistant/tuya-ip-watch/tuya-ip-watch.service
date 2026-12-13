@@ -1,0 +1,13 @@
+[Unit]
+Description=Vigilante de IP de los aparatos Tuya (actualiza Home Assistant y ARP)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/tuya-ip-watch/tuya_ip_watch.py
+Restart=always
+RestartSec=15
+MemoryMax=64M
+
+[Install]
+WantedBy=multi-user.target

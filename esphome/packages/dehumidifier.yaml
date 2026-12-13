@@ -1,0 +1,92 @@
+# Deshumidificador (Tuya Local, humidifier.deshumidificador): página Clima, ventana de humedad objetivo
+# y aviso a pantalla completa cuando el depósito está lleno (se repite cada 30 min mientras siga lleno).
+# El aparato no da el nivel del depósito, solo si está lleno: se muestra "OK" o "Cheo".
+text_sensor:
+  - platform: homeassistant
+    id: dh_state
+    entity_id: humidifier.deshumidificador
+    on_value:
+      - lvgl.widget.update:
+          id: dh_power
+          state:
+            checked: !lambda 'return x == "on";'
+      - lvgl.label.update:
+          id: dh_power_lbl
+          text: !lambda 'return std::string(x == "on" ? "Apagar" : "Acender");'
+      - lvgl.label.update:
+          id: dh_status
+          text: !lambda |-
+            if (x == "on") return std::string("Acendido");
+            if (x == "off") return std::string("Apagado");
+            return std::string("Sen conexión");
+
+  # Velocidade do ventilador (Low / High) → botón marcado
+  - platform: homeassistant
+    id: dh_fan_state
+    entity_id: select.deshumidificador_fan_speed
+    on_value:
+      - lambda: |-
+          lv_obj_t *m = panel::obj_of(id(dh_fan));
+          if (x == "Low") lv_buttonmatrix_set_button_ctrl(m, 0, LV_BUTTONMATRIX_CTRL_CHECKED);
+          else if (x == "High") lv_buttonmatrix_set_button_ctrl(m, 1, LV_BUTTONMATRIX_CTRL_CHECKED);
+          else lv_buttonmatrix_clear_button_ctrl_all(m, LV_BUTTONMATRIX_CTRL_CHECKED);
+
+sensor:
+  - platform: homeassistant
+    id: dh_hum
+    entity_id: humidifier.deshumidificador
+    attribute: current_humidity
+    on_value:
+      - lvgl.label.update: {id: dh_hum_lbl, text: {format: "%.0f %%", args: [x]}}
+  - platform: homeassistant
+    id: dh_target
+    entity_id: humidifier.deshumidificador
+    attribute: humidity
+    on_value:
+      - lvgl.label.update: {id: dh_target_lbl, text: {format: "%.0f %%", args: [x]}}
+
+binary_sensor:
+  - platform: homeassistant
+    id: dh_tank
+    entity_id: binary_sensor.deshumidificador_deposito
+    on_state:
+      - if:
+          condition:
+            lambda: "return x;"
+          then:
+            - lvgl.label.update: {id: dh_tank_lbl, text: "Cheo"}
+            - lvgl.widget.update: {id: dh_tank_lbl, text_color: 0xFF6B6B}
+            - lvgl.widget.update: {id: dh_tank_icon, text_color: 0xFF6B6B}
+            - lvgl.widget.update: {id: dh_tank_box, bg_color: 0x2A1618}
+            - lvgl.widget.show: dh_alarm
+          else:
+            - lvgl.label.update: {id: dh_tank_lbl, text: "OK"}
+            - lvgl.widget.update: {id: dh_tank_lbl, text_color: 0x8BD17C}
+            - lvgl.widget.update: {id: dh_tank_icon, text_color: 0x8BD17C}
+            - lvgl.widget.update: {id: dh_tank_box, bg_color: 0x1A2029}
+            - lvgl.widget.hide: dh_alarm
+
+script:
+  # Ventana de humedad objetivo: muestra el valor elegido y marca su botón rápido (si lo tiene)
+  - id: dh_menu_refresh
+    then:
+      - lvgl.label.update:
+          id: dh_edit_lbl
+          text: !lambda 'return esphome::to_string(id(dh_edit)) + " %";'
+      - lambda: |-
+          lv_obj_t *m = panel::obj_of(id(dh_presets));
+          const int v = id(dh_edit);
+          if (v >= 40 && v <= 60 && v % 5 == 0)
+            lv_buttonmatrix_set_button_ctrl(m, (v - 40) / 5, LV_BUTTONMATRIX_CTRL_CHECKED);
+          else
+            lv_buttonmatrix_clear_button_ctrl_all(m, LV_BUTTONMATRIX_CTRL_CHECKED);
+
+# Recordatorio: si se cerró el aviso y el depósito sigue lleno, vuelve a salir
+interval:
+  - interval: 30min
+    then:
+      - if:
+          condition:
+            binary_sensor.is_on: dh_tank
+          then:
+            - lvgl.widget.show: dh_alarm

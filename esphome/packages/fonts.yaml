@@ -1,0 +1,111 @@
+# Fuentes: Inter (Google Fonts, con tildes/ñ) + iconos Material Design (los mismos que usa HA)
+substitutions:
+  mdi_url: "https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/v7.4.47/fonts/materialdesignicons-webfont.ttf"
+
+font:
+  - file: "gfonts://Inter@500"
+    id: f_small
+    size: 15
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+    ignore_missing_glyphs: true
+  - file: "gfonts://Inter@600"
+    id: f_body
+    size: 19
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+    ignore_missing_glyphs: true
+  - file: "gfonts://Inter@700"
+    id: f_title
+    size: 28
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+    ignore_missing_glyphs: true
+  # Cifras grandes (valores de métricas, porcentajes)
+  - file: "gfonts://Inter@600"
+    id: f_big
+    size: 40
+    bpp: 4
+    glyphs: "0123456789:.,-+°% WkhVOKCeo"
+
+  # Reloj de la pantalla de reposo
+  - file: "gfonts://Inter@200"
+    id: f_clock
+    size: 128
+    bpp: 4
+    glyphs: "0123456789:-"
+
+  # Iconos (códigos de materialdesignicons.css v7.4.47)
+  - file: ${mdi_url}
+    id: f_icon
+    size: 28
+    bpp: 4
+    glyphs: &mdi_glyphs
+      - "\U000F06A1" # home-outline
+      - "\U000F0336" # lightbulb-outline
+      - "\U000F111C" # window-shutter
+      - "\U000F1A6B" # roller-shade
+      - "\U000F0438" # radiator
+      - "\U000F154E" # chart-box-outline
+      - "\U000F07AE" # cctv
+      - "\U000F0BDB" # video-off-outline
+      - "\U000F0821" # floor-plan
+      - "\U000F0143" # chevron-up
+      - "\U000F0140" # chevron-down
+      - "\U000F04DB" # stop
+      - "\U000F0769" # ceiling-light
+      - "\U000F095F" # desk-lamp
+      - "\U000F1054" # outdoor-lamp
+      - "\U000F140B" # lightning-bolt
+      - "\U000F050F" # thermometer
+      - "\U000F058E" # water-percent
+      - "\U000F059C" # weather-sunset-up
+      - "\U000F059B" # weather-sunset-down
+      - "\U000F0595" # weather-partly-cloudy
+      - "\U000F0599" # weather-sunny
+      - "\U000F0594" # weather-night
+      - "\U000F0590" # weather-cloudy
+      - "\U000F0597" # weather-rainy
+      - "\U000F0596" # weather-pouring
+      - "\U000F0591" # weather-fog
+      - "\U000F0598" # weather-snowy
+      - "\U000F0593" # weather-lightning
+      - "\U000F059D" # weather-windy
+      - "\U000F0425" # power
+      - "\U000F095B" # sine-wave
+      - "\U000F156D" # sofa-outline
+      - "\U000F04DE" # stove
+      - "\U000F1239" # desk
+      - "\U000F0099" # bed-outline
+      - "\U000F09A1" # shower-head
+      - "\U000F081C" # door-open
+      - "\U000F0141" # chevron-left
+      - "\U000F12BD" # stairs-up
+      - "\U000F12BE" # stairs-down
+      - "\U000F1A2B" # blinds-horizontal
+      - "\U000F12CE" # lightbulb-group-off-outline
+      - "\U000F0795" # arrow-collapse-up
+      - "\U000F0792" # arrow-collapse-down
+      - "\U000F07D0" # home-assistant
+      - "\U000F1099" # air-humidifier
+      - "\U000F1502" # water-alert
+      - "\U000F03EB" # pencil
+      - "\U000F0374" # minus
+      - "\U000F0415" # plus
+      - "\U000F0142" # chevron-right
+      - "\U000F018C" # compass-outline
+      - "\U000F07D1" # home-automation
+      - "\U000F0F9B" # home-export-outline
+      - "\U000F05A8" # white-balance-sunny
+      - "\U000F059A" # weather-sunset
+      - "\U000F0EF8" # flash-alert-outline
+  - file: ${mdi_url}
+    id: f_icon_s
+    size: 20
+    bpp: 4
+    glyphs: *mdi_glyphs
+  - file: ${mdi_url}
+    id: f_icon_l
+    size: 48
+    bpp: 4
+    glyphs: *mdi_glyphs

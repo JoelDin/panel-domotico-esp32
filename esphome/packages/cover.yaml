@@ -1,0 +1,31 @@
+# Persiana de HA: posición + estado → su tarjeta (lbl_pos_<id>) y, si está abierta, la página de detalle
+# vars: id, entity, idx (posición en panel::COVERS)
+sensor:
+  - platform: homeassistant
+    id: cpos_${id}
+    entity_id: ${entity}
+    attribute: current_position
+    on_value:
+      - lvgl.label.update:
+          id: lbl_pos_${id}
+          text: !lambda "return panel::pct_text(${idx});"
+      - lambda: "panel::cover_refresh(${idx});"
+      - if:
+          condition:
+            lambda: "return id(cur_cover) == ${idx};"
+          then:
+            - script.execute: cd_refresh
+text_sensor:
+  - platform: homeassistant
+    id: cst_${id}
+    entity_id: ${entity}
+    on_value:
+      - lvgl.label.update:
+          id: lbl_pos_${id}
+          text: !lambda "return panel::pct_text(${idx});"
+      - lambda: "panel::cover_refresh(${idx});"
+      - if:
+          condition:
+            lambda: "return id(cur_cover) == ${idx};"
+          then:
+            - script.execute: cd_refresh

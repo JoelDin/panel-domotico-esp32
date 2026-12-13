@@ -1,0 +1,482 @@
+# GENERADO por tools/gen_plano.py — no editar a mano
+- obj:
+    x: 8
+    y: 8
+    width: 590
+    height: 452
+    bg_color: 0x2B3340
+    bg_opa: COVER
+    radius: 10
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- obj:
+    id: plr2_principal
+    x: 17
+    y: 270
+    width: 247
+    height: 181
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 6
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- obj:
+    id: plr2_hab1
+    x: 276
+    y: 270
+    width: 313
+    height: 181
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 6
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- obj:
+    id: plr2_hall
+    x: 17
+    y: 210
+    width: 572
+    height: 49
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 6
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- obj:
+    id: plr2_escaleira
+    x: 17
+    y: 17
+    width: 98
+    height: 181
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 6
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- obj:
+    id: plr2_bano_arriba
+    x: 127
+    y: 17
+    width: 137
+    height: 181
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 6
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- obj:
+    id: plr2_hab2
+    x: 276
+    y: 17
+    width: 313
+    height: 181
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 6
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- obj:
+    x: 157
+    y: 258
+    width: 50
+    height: 13
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- obj:
+    x: 344
+    y: 258
+    width: 50
+    height: 13
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- obj:
+    x: 31
+    y: 197
+    width: 72
+    height: 13
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- obj:
+    x: 157
+    y: 197
+    width: 50
+    height: 13
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- obj:
+    x: 344
+    y: 197
+    width: 50
+    height: 13
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- line:
+    points: [{x: 21, y: 180}, {x: 63, y: 180}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 70, y: 180}, {x: 112, y: 180}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 21, y: 159}, {x: 63, y: 159}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 70, y: 159}, {x: 112, y: 159}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 21, y: 139}, {x: 63, y: 139}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 70, y: 139}, {x: 112, y: 139}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 21, y: 118}, {x: 63, y: 118}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 70, y: 118}, {x: 112, y: 118}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 21, y: 97}, {x: 63, y: 97}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 70, y: 97}, {x: 112, y: 97}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 21, y: 76}, {x: 63, y: 76}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 70, y: 76}, {x: 112, y: 76}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 21, y: 56}, {x: 63, y: 56}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 70, y: 56}, {x: 112, y: 56}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 21, y: 35}, {x: 63, y: 35}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 70, y: 35}, {x: 112, y: 35}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 66, y: 194}, {x: 66, y: 21}]
+    line_width: 3
+    line_color: 0x343D4A
+    line_rounded: true
+- obj:
+    id: plx_0_2
+    x: 348
+    y: 462
+    width: 20
+    height: 6
+    bg_color: 0x4A5260
+    bg_opa: COVER
+    radius: 3
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+    checked:
+      bg_color: 0xF5B841
+- obj:
+    id: plx_1_2
+    x: 532
+    y: 0
+    width: 20
+    height: 6
+    bg_color: 0x4A5260
+    bg_opa: COVER
+    radius: 3
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+    checked:
+      bg_color: 0xF5B841
+- obj:
+    id: pwb_principal
+    x: 10
+    y: 322
+    width: 8
+    height: 77
+    bg_color: 0x4A5260
+    bg_opa: COVER
+    radius: 4
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- button:
+    id: pwc_principal
+    x: 23
+    y: 348
+    width: 60
+    height: 26
+    bg_color: 0x262E3A
+    bg_opa: COVER
+    radius: 13
+    border_width: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    pressed:
+      bg_color: 0x3A4555
+    widgets:
+      - label:
+          id: pwl_principal
+          text: "100%"
+          align: CENTER
+          text_font: f_small
+          text_color: 0xFFFFFF
+    on_click:
+      - script.execute:
+          id: open_cover
+          i: 7
+- obj:
+    id: pwb_bano_arriba
+    x: 157
+    y: 10
+    width: 72
+    height: 8
+    bg_color: 0x4A5260
+    bg_opa: COVER
+    radius: 4
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- button:
+    id: pwc_bano_arriba
+    x: 163
+    y: 23
+    width: 60
+    height: 26
+    bg_color: 0x262E3A
+    bg_opa: COVER
+    radius: 13
+    border_width: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    pressed:
+      bg_color: 0x3A4555
+    widgets:
+      - label:
+          id: pwl_bano_arriba
+          text: "100%"
+          align: CENTER
+          text_font: f_small
+          text_color: 0xFFFFFF
+    on_click:
+      - script.execute:
+          id: open_cover
+          i: 10
+- obj:
+    id: pwb_hab1
+    x: 588
+    y: 322
+    width: 8
+    height: 77
+    bg_color: 0x4A5260
+    bg_opa: COVER
+    radius: 4
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- button:
+    id: pwc_hab1
+    x: 523
+    y: 348
+    width: 60
+    height: 26
+    bg_color: 0x262E3A
+    bg_opa: COVER
+    radius: 13
+    border_width: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    pressed:
+      bg_color: 0x3A4555
+    widgets:
+      - label:
+          id: pwl_hab1
+          text: "100%"
+          align: CENTER
+          text_font: f_small
+          text_color: 0xFFFFFF
+    on_click:
+      - script.execute:
+          id: open_cover
+          i: 8
+- obj:
+    id: pwb_hab2
+    x: 588
+    y: 69
+    width: 8
+    height: 77
+    bg_color: 0x4A5260
+    bg_opa: COVER
+    radius: 4
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- button:
+    id: pwc_hab2
+    x: 523
+    y: 95
+    width: 60
+    height: 26
+    bg_color: 0x262E3A
+    bg_opa: COVER
+    radius: 13
+    border_width: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    pressed:
+      bg_color: 0x3A4555
+    widgets:
+      - label:
+          id: pwl_hab2
+          text: "100%"
+          align: CENTER
+          text_font: f_small
+          text_color: 0xFFFFFF
+    on_click:
+      - script.execute:
+          id: open_cover
+          i: 9
+- label:
+    text: "Hab. principal"
+    x: 108
+    y: 352
+    text_font: f_small
+    text_color: 0xC9CED6
+- label:
+    text: "Hab. 1"
+    x: 410
+    y: 352
+    text_font: f_small
+    text_color: 0xC9CED6
+- label:
+    text: "Baño"
+    x: 161
+    y: 99
+    text_font: f_small
+    text_color: 0xC9CED6
+- label:
+    text: "Hab. 2"
+    x: 409
+    y: 99
+    text_font: f_small
+    text_color: 0xC9CED6

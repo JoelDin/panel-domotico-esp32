@@ -1,0 +1,1761 @@
+# Interfaz LVGL (800x480). Tema oscuro, colores planos y sin sombras/transparencias → máxima fluidez.
+# Páginas: inicio · luces · persianas · clima (deshumidificador) · cámaras · métricas · plano · automatizacións
+#          · detalle de persiana · reposo
+# Paleta: fondo 0E1116 · tarjeta 171C24 · botón 262E3A · texto F2F4F7 · secundario B8BEC7
+#         luz F5B841 · persiana 7CC8FF · consumo F5B841 · temperatura FF9F5A · humedad 7CC8FF
+# El color del texto se fija en contenedores y páginas (lo heredan las etiquetas): el tema por defecto lo pone oscuro.
+lvgl:
+  id: lvgl_main
+  displays: [my_display]
+  touchscreens: [my_touch]
+  # Búfer pequeño en RAM interna: más rápido y deja memoria a la WiFi
+  buffer_size: 6%
+  log_level: WARN
+  default_font: f_body
+  bg_color: 0x0E1116
+  text_color: 0xF2F4F7
+
+  # Tras 2 min sin tocar: pantalla de reposo (no se apaga; el brillo se mantiene)
+  on_idle:
+    - timeout: 120s
+      then:
+        - script.execute: go_sleep
+
+  style_definitions:
+    - id: st_page
+      bg_color: 0x0E1116
+      bg_opa: COVER
+      text_color: 0xF2F4F7
+      pad_all: 0
+    - id: st_card
+      bg_color: 0x171C24
+      bg_opa: COVER
+      border_width: 0
+      shadow_width: 0
+      radius: 14
+      pad_all: 16
+      text_color: 0xF2F4F7
+    - id: st_btn_small
+      bg_color: 0x262E3A
+      bg_opa: COVER
+      border_width: 0
+      shadow_width: 0
+      radius: 8
+      width: 42
+      height: 40
+      text_color: 0xF2F4F7
+    - id: st_room
+      bg_color: 0x1A2029
+      bg_opa: COVER
+      border_width: 0
+      shadow_width: 0
+      radius: 10
+      pad_all: 10
+      text_color: 0x8A93A0
+    - id: st_room_dead
+      bg_color: 0x13171D
+      bg_opa: COVER
+      border_width: 0
+      shadow_width: 0
+      radius: 10
+      pad_all: 8
+      text_color: 0x6B7380
+    - id: st_tile
+      bg_color: 0x1A2029
+      bg_opa: COVER
+      border_width: 0
+      shadow_width: 0
+      radius: 18
+      pad_all: 22
+      text_color: 0xF2F4F7
+    - id: st_title
+      text_font: f_title
+      text_color: 0xF2F4F7
+    - id: st_room_name
+      text_font: f_body
+      text_color: 0xE6E8EB
+    - id: st_pct
+      text_font: f_body
+      text_color: 0xFFFFFF
+    - id: st_chip
+      bg_color: 0x262E3A
+      bg_opa: COVER
+      border_width: 0
+      shadow_width: 0
+      radius: 18
+      pad_all: 0
+      height: 36
+      text_color: 0xFFFFFF
+    - id: st_action
+      bg_color: 0x1A2029
+      bg_opa: COVER
+      border_width: 0
+      shadow_width: 0
+      radius: 16
+      pad_all: 16
+      text_color: 0xC9CED6
+    - id: st_spark
+      line_width: 3
+      line_rounded: true
+
+  # Barra lateral fija (encima de todas las páginas)
+  top_layer:
+    widgets:
+      - obj:
+          id: rail
+          x: 0
+          y: 0
+          width: 84
+          height: 480
+          bg_color: 0x0A0D11
+          bg_opa: COVER
+          border_width: 0
+          radius: 0
+          pad_all: 0
+          scrollable: false
+          text_color: 0xF2F4F7
+          widgets:
+            - label:
+                id: lbl_clock
+                text: "--:--"
+                align: TOP_MID
+                y: 16
+                text_font: f_body
+                text_color: 0xFFFFFF
+            - buttonmatrix:
+                id: nav
+                x: 0
+                y: 52
+                width: 84
+                height: 424
+                bg_opa: TRANSP
+                border_width: 0
+                pad_all: 8
+                pad_row: 6
+                one_checked: true
+                items:
+                  text_font: f_icon
+                  bg_color: 0x0A0D11
+                  bg_opa: COVER
+                  text_color: 0x8A93A0
+                  radius: 14
+                  border_width: 0
+                  shadow_width: 0
+                  pressed:
+                    bg_color: 0x1A2029
+                  checked:
+                    bg_color: 0x222A35
+                    text_color: 0xF5B841
+                rows:
+                  - buttons:
+                      - id: nav_home
+                        text: "\U000F06A1"
+                        control: {checkable: true, checked: true}
+                        on_press:
+                          - lvgl.page.show: {id: pg_home, animation: NONE}
+                  - buttons:
+                      - id: nav_lights
+                        text: "\U000F0336"
+                        control: {checkable: true}
+                        on_press:
+                          - lvgl.page.show: {id: pg_lights, animation: NONE}
+                  - buttons:
+                      - id: nav_covers
+                        text: "\U000F111C"
+                        control: {checkable: true}
+                        on_press:
+                          - lvgl.page.show: {id: pg_covers, animation: NONE}
+                  - buttons:
+                      - id: nav_climate
+                        text: "\U000F1099"
+                        control: {checkable: true}
+                        on_press:
+                          - lvgl.page.show: {id: pg_climate, animation: NONE}
+                  - buttons:
+                      - id: nav_cameras
+                        text: "\U000F07AE"
+                        control: {checkable: true}
+                        on_press:
+                          - lvgl.page.show: {id: pg_cameras, animation: NONE}
+                  - buttons:
+                      - id: nav_metrics
+                        text: "\U000F154E"
+                        control: {checkable: true}
+                        on_press:
+                          - lvgl.page.show: {id: pg_metrics, animation: NONE}
+                  - buttons:
+                      - id: nav_plan
+                        text: "\U000F0821"
+                        control: {checkable: true}
+                        on_press:
+                          - lvgl.page.show: {id: pg_plan, animation: NONE}
+                  - buttons:
+                      - id: nav_auto
+                        text: "\U000F07D1"
+                        control: {checkable: true}
+                        on_press:
+                          - lvgl.page.show: {id: pg_auto, animation: NONE}
+
+      # Humedad objetivo del deshumidificador: − / + (de 5 en 5, 30–80 %) o un valor rápido, y Gardar
+      - obj:
+          id: dh_menu
+          hidden: true
+          x: 0
+          y: 0
+          width: 800
+          height: 480
+          bg_color: 0x000000
+          bg_opa: 70%
+          border_width: 0
+          radius: 0
+          pad_all: 0
+          scrollable: false
+          widgets:
+            - obj:
+                align: CENTER
+                width: 560
+                height: 400
+                bg_color: 0x171C24
+                bg_opa: COVER
+                border_width: 0
+                radius: 22
+                pad_all: 24
+                scrollable: false
+                text_color: 0xF2F4F7
+                widgets:
+                  - label: {text: "Humidade obxectivo", align: TOP_MID, styles: st_title}
+                  - label: {text: "De 30 a 80 %, de 5 en 5", align: TOP_MID, y: 40, text_font: f_small, text_color: 0xB8BEC7}
+                  - button:
+                      styles: st_action
+                      align: TOP_LEFT
+                      y: 84
+                      width: 96
+                      height: 96
+                      radius: 48
+                      pad_all: 0
+                      widgets:
+                        - label: {text: "\U000F0374", align: CENTER, text_font: f_icon_l, text_color: 0xF2F4F7}
+                      on_click:
+                        - lambda: "id(dh_edit) = std::max(30, id(dh_edit) - 5);"
+                        - script.execute: dh_menu_refresh
+                  - label: {id: dh_edit_lbl, text: "50 %", align: TOP_MID, y: 108, text_font: f_big, text_color: 0x7CC8FF}
+                  - button:
+                      styles: st_action
+                      align: TOP_RIGHT
+                      y: 84
+                      width: 96
+                      height: 96
+                      radius: 48
+                      pad_all: 0
+                      widgets:
+                        - label: {text: "\U000F0415", align: CENTER, text_font: f_icon_l, text_color: 0xF2F4F7}
+                      on_click:
+                        - lambda: "id(dh_edit) = std::min(80, id(dh_edit) + 5);"
+                        - script.execute: dh_menu_refresh
+                  # Valores rápidos
+                  - buttonmatrix:
+                      id: dh_presets
+                      align: TOP_MID
+                      y: 204
+                      width: 512
+                      height: 56
+                      bg_opa: TRANSP
+                      border_width: 0
+                      pad_all: 0
+                      pad_column: 10
+                      one_checked: true
+                      items:
+                        text_font: f_body
+                        text_color: 0xC9CED6
+                        bg_color: 0x262E3A
+                        bg_opa: COVER
+                        radius: 14
+                        border_width: 0
+                        shadow_width: 0
+                        pressed:
+                          bg_color: 0x3A4555
+                        checked:
+                          bg_color: 0x16354A
+                          text_color: 0x7CC8FF
+                      rows:
+                        - buttons:
+                            - text: "40 %"
+                              control: {checkable: true}
+                              on_press:
+                                - lambda: "id(dh_edit) = 40;"
+                                - script.execute: dh_menu_refresh
+                            - text: "45 %"
+                              control: {checkable: true}
+                              on_press:
+                                - lambda: "id(dh_edit) = 45;"
+                                - script.execute: dh_menu_refresh
+                            - text: "50 %"
+                              control: {checkable: true}
+                              on_press:
+                                - lambda: "id(dh_edit) = 50;"
+                                - script.execute: dh_menu_refresh
+                            - text: "55 %"
+                              control: {checkable: true}
+                              on_press:
+                                - lambda: "id(dh_edit) = 55;"
+                                - script.execute: dh_menu_refresh
+                            - text: "60 %"
+                              control: {checkable: true}
+                              on_press:
+                                - lambda: "id(dh_edit) = 60;"
+                                - script.execute: dh_menu_refresh
+                  - button:
+                      align: BOTTOM_LEFT
+                      width: 244
+                      height: 64
+                      bg_color: 0x262E3A
+                      bg_opa: COVER
+                      border_width: 0
+                      shadow_width: 0
+                      radius: 16
+                      widgets:
+                        - label: {text: "Cancelar", align: CENTER, text_font: f_body, text_color: 0xF2F4F7}
+                      on_click:
+                        - lvgl.widget.hide: dh_menu
+                  - button:
+                      align: BOTTOM_RIGHT
+                      width: 244
+                      height: 64
+                      bg_color: 0x7CC8FF
+                      bg_opa: COVER
+                      border_width: 0
+                      shadow_width: 0
+                      radius: 16
+                      widgets:
+                        - label: {text: "Gardar", align: CENTER, text_font: f_body, text_color: 0x0E1116}
+                      on_click:
+                        - homeassistant.action:
+                            action: humidifier.set_humidity
+                            data:
+                              entity_id: humidifier.deshumidificador
+                              humidity: !lambda "return esphome::to_string(id(dh_edit));"
+                        - lvgl.label.update:
+                            id: dh_target_lbl
+                            text: !lambda 'return esphome::to_string(id(dh_edit)) + " %";'
+                        - lvgl.widget.hide: dh_menu
+
+      # Aviso: depósito del deshumidificador lleno (lo muestra/oculta packages/dehumidifier.yaml)
+      - obj:
+          id: dh_alarm
+          hidden: true
+          x: 0
+          y: 0
+          width: 800
+          height: 480
+          bg_color: 0x000000
+          bg_opa: 70%
+          border_width: 0
+          radius: 0
+          pad_all: 0
+          scrollable: false
+          widgets:
+            - obj:
+                align: CENTER
+                width: 500
+                height: 290
+                bg_color: 0x2A1618
+                bg_opa: COVER
+                border_width: 3
+                border_color: 0xFF6B6B
+                radius: 22
+                pad_all: 20
+                scrollable: false
+                text_color: 0xF2F4F7
+                widgets:
+                  - label: {text: "\U000F1502", align: TOP_MID, text_font: f_icon_l, text_color: 0xFF6B6B}
+                  - label: {text: "Depósito cheo", align: TOP_MID, y: 60, styles: st_title}
+                  - label: {text: "Baleira o depósito do deshumidificador.", align: TOP_MID, y: 104, text_font: f_body, text_color: 0xE6E8EB}
+                  - button:
+                      align: BOTTOM_MID
+                      width: 220
+                      height: 60
+                      bg_color: 0xFF6B6B
+                      bg_opa: COVER
+                      border_width: 0
+                      shadow_width: 0
+                      radius: 16
+                      widgets:
+                        - label: {text: "Entendido", align: CENTER, text_font: f_body, text_color: 0x1A0E0F}
+                      on_click:
+                        - lvgl.widget.hide: dh_alarm
+
+      # Aviso: consumo cerca de la potencia contratada (3 kW). Lo muestra/oculta packages/ha-data.yaml
+      - obj:
+          id: pw_alarm
+          hidden: true
+          x: 0
+          y: 0
+          width: 800
+          height: 480
+          bg_color: 0x000000
+          bg_opa: 70%
+          border_width: 0
+          radius: 0
+          pad_all: 0
+          scrollable: false
+          widgets:
+            - obj:
+                align: CENTER
+                width: 540
+                height: 310
+                bg_color: 0x2A1618
+                bg_opa: COVER
+                border_width: 3
+                border_color: 0xFF6B6B
+                radius: 22
+                pad_all: 20
+                scrollable: false
+                text_color: 0xF2F4F7
+                widgets:
+                  - label: {text: "\U000F0EF8", align: TOP_MID, text_font: f_icon_l, text_color: 0xFF6B6B}
+                  - label: {id: pw_alarm_val, text: "Consumo moi alto", align: TOP_MID, y: 60, styles: st_title}
+                  - label:
+                      text: "Estase preto dos 3 kW contratados: poden saltar os plomos. Apaga algún aparato."
+                      align: TOP_MID
+                      y: 104
+                      width: 480
+                      long_mode: WRAP
+                      text_align: CENTER
+                      text_font: f_body
+                      text_color: 0xE6E8EB
+                  - button:
+                      align: BOTTOM_MID
+                      width: 220
+                      height: 60
+                      bg_color: 0xFF6B6B
+                      bg_opa: COVER
+                      border_width: 0
+                      shadow_width: 0
+                      radius: 16
+                      widgets:
+                        - label: {text: "Entendido", align: CENTER, text_font: f_body, text_color: 0x1A0E0F}
+                      on_click:
+                        - lvgl.widget.hide: pw_alarm
+
+  # Orden de las páginas = panel::Page en panel_helpers.h (las 8 primeras tienen botón en la barra lateral)
+  pages:
+    # ───────────── 0 · INICIO: saludo, tiempo, habitaciones con aparatos y accesos rápidos ─────────────
+    - id: pg_home
+      styles: st_page
+      scrollable: false
+      widgets:
+        - label: {id: lbl_greet, text: "Ola", x: 108, y: 20, styles: st_title}
+        - label: {id: lbl_date, text: "", x: 108, y: 58, text_font: f_small, text_color: 0xB8BEC7}
+
+        # Tiempo y consumo
+        - obj:
+            styles: st_card
+            x: 528
+            y: 16
+            width: 260
+            height: 80
+            pad_all: 12
+            scrollable: false
+            widgets:
+              - label: {id: lbl_wx_icon, text: "\U000F0595", align: LEFT_MID, text_font: f_icon, text_color: 0xFFFFFF}
+              - label: {id: lbl_temp, text: "--°", align: TOP_LEFT, x: 38, y: -4, text_font: f_title, text_color: 0xFFFFFF}
+              - label: {id: lbl_hum, text: "--%", align: BOTTOM_LEFT, x: 40, text_font: f_small, text_color: 0x7CC8FF}
+              - label: {text: "\U000F140B", align: LEFT_MID, x: 128, text_font: f_icon_s, text_color: 0xF5B841}
+              - label: {id: lbl_power, text: "-- W", align: RIGHT_MID, text_font: f_body, text_color: 0xFFFFFF}
+
+        # Habitaciones del piso 1 (solo las que tienen aparatos)
+        # Con luz: tocar la tarjeta enciende/apaga. Sin luz: abre su persiana. Las píldoras abren cada persiana.
+        - button:
+            styles: st_room
+            x: 108
+            y: 112
+            width: 216
+            height: 112
+            pad_all: 14
+            widgets:
+              - label: {text: "\U000F156D", align: TOP_LEFT, text_font: f_icon}
+              - label: {text: "Salón", align: TOP_LEFT, x: 40, y: 2, text_font: f_body, text_color: 0xF2F4F7}
+              - button:
+                  styles: st_chip
+                  align: BOTTOM_LEFT
+                  width: 92
+                  widgets:
+                    - label: {text: "\U000F111C", align: LEFT_MID, x: 10, text_font: f_icon_s, text_color: 0x7CC8FF}
+                    - label: {id: plan_pos_sala, text: "--", align: LEFT_MID, x: 36, text_font: f_small}
+                  on_click:
+                    - script.execute: {id: open_cover, i: 0}
+              - button:
+                  styles: st_chip
+                  align: BOTTOM_RIGHT
+                  width: 92
+                  widgets:
+                    - label: {text: "\U000F1A6B", align: LEFT_MID, x: 10, text_font: f_icon_s, text_color: 0x7CC8FF}
+                    - label: {id: plan_pos_estor, text: "--", align: LEFT_MID, x: 36, text_font: f_small}
+                  on_click:
+                    - script.execute: {id: open_cover, i: 1}
+            on_click:
+              - script.execute: {id: open_cover, i: 0}
+        - button:
+            id: room_cocina
+            styles: st_room
+            x: 336
+            y: 112
+            width: 216
+            height: 112
+            pad_all: 14
+            checkable: true
+            checked:
+              bg_color: 0x3D2E0F
+              text_color: 0xF5B841
+            widgets:
+              - label: {text: "\U000F04DE", align: TOP_LEFT, text_font: f_icon}
+              - label: {text: "Cociña", align: TOP_LEFT, x: 40, y: 2, text_font: f_body, text_color: 0xF2F4F7}
+              - label: {text: "\U000F0769", align: TOP_RIGHT, text_font: f_icon}
+              - button:
+                  styles: st_chip
+                  align: BOTTOM_LEFT
+                  width: 92
+                  widgets:
+                    - label: {text: "\U000F111C", align: LEFT_MID, x: 10, text_font: f_icon_s, text_color: 0x7CC8FF}
+                    - label: {id: plan_pos_cocina, text: "--", align: LEFT_MID, x: 36, text_font: f_small}
+                  on_click:
+                    - script.execute: {id: open_cover, i: 2}
+            on_click:
+              - homeassistant.action:
+                  action: light.toggle
+                  data: {entity_id: light.luz_sala_cocina}
+        - button:
+            id: room_estudio
+            styles: st_room
+            x: 564
+            y: 112
+            width: 216
+            height: 112
+            pad_all: 14
+            checkable: true
+            checked:
+              bg_color: 0x3D2E0F
+              text_color: 0xF5B841
+            widgets:
+              - label: {text: "\U000F1239", align: TOP_LEFT, text_font: f_icon}
+              - label: {text: "Estudo", align: TOP_LEFT, x: 40, y: 2, text_font: f_body, text_color: 0xF2F4F7}
+              - label: {text: "\U000F095F", align: TOP_RIGHT, text_font: f_icon}
+              - button:
+                  styles: st_chip
+                  align: BOTTOM_LEFT
+                  width: 92
+                  widgets:
+                    - label: {text: "\U000F111C", align: LEFT_MID, x: 10, text_font: f_icon_s, text_color: 0x7CC8FF}
+                    - label: {id: plan_pos_despacho, text: "--", align: LEFT_MID, x: 36, text_font: f_small}
+                  on_click:
+                    - script.execute: {id: open_cover, i: 3}
+            on_click:
+              - homeassistant.action:
+                  action: light.toggle
+                  data: {entity_id: light.luz_mesa_despacho}
+        - button:
+            styles: st_room
+            x: 108
+            y: 236
+            width: 216
+            height: 112
+            pad_all: 14
+            widgets:
+              - label: {text: "\U000F0099", align: TOP_LEFT, text_font: f_icon}
+              - label: {text: "Dormitorio", align: TOP_LEFT, x: 40, y: 2, text_font: f_body, text_color: 0xF2F4F7}
+              - button:
+                  styles: st_chip
+                  align: BOTTOM_LEFT
+                  width: 92
+                  widgets:
+                    - label: {text: "\U000F111C", align: LEFT_MID, x: 10, text_font: f_icon_s, text_color: 0x7CC8FF}
+                    - label: {id: plan_pos_dorm, text: "--", align: LEFT_MID, x: 36, text_font: f_small}
+                  on_click:
+                    - script.execute: {id: open_cover, i: 4}
+            on_click:
+              - script.execute: {id: open_cover, i: 4}
+        - button:
+            id: room_pasillo
+            styles: st_room
+            x: 336
+            y: 236
+            width: 216
+            height: 112
+            pad_all: 14
+            checkable: true
+            checked:
+              bg_color: 0x3D2E0F
+              text_color: 0xF5B841
+            widgets:
+              - label: {text: "\U000F081C", align: TOP_LEFT, text_font: f_icon}
+              - label: {text: "Pasillo", align: TOP_LEFT, x: 40, y: 2, text_font: f_body, text_color: 0xF2F4F7}
+              - label: {text: "\U000F0769", align: TOP_RIGHT, text_font: f_icon}
+              - button:
+                  styles: st_chip
+                  align: BOTTOM_LEFT
+                  width: 92
+                  widgets:
+                    - label: {text: "\U000F111C", align: LEFT_MID, x: 10, text_font: f_icon_s, text_color: 0x7CC8FF}
+                    - label: {id: plan_pos_pasillo, text: "--", align: LEFT_MID, x: 36, text_font: f_small}
+                  on_click:
+                    - script.execute: {id: open_cover, i: 5}
+            on_click:
+              - homeassistant.action:
+                  action: light.toggle
+                  data: {entity_id: light.luz_pasillo_habitacion}
+        - button:
+            styles: st_room
+            x: 564
+            y: 236
+            width: 216
+            height: 112
+            pad_all: 14
+            widgets:
+              - label: {text: "\U000F09A1", align: TOP_LEFT, text_font: f_icon}
+              - label: {text: "Baño", align: TOP_LEFT, x: 40, y: 2, text_font: f_body, text_color: 0xF2F4F7}
+              - button:
+                  styles: st_chip
+                  align: BOTTOM_LEFT
+                  width: 92
+                  widgets:
+                    - label: {text: "\U000F111C", align: LEFT_MID, x: 10, text_font: f_icon_s, text_color: 0x7CC8FF}
+                    - label: {id: plan_pos_bano_blanco, text: "--", align: LEFT_MID, x: 36, text_font: f_small}
+                  on_click:
+                    - script.execute: {id: open_cover, i: 6}
+            on_click:
+              - script.execute: {id: open_cover, i: 6}
+
+        # Accesos rápidos (5 en fila; parar queda entre subir y baixar)
+        - button:
+            id: chip_exterior
+            checkable: true
+            checked:
+              bg_color: 0x3D2E0F
+              text_color: 0xF5B841
+            styles: st_action
+            x: 108
+            y: 360
+            width: 128
+            height: 104
+            pad_all: 12
+            widgets:
+              - label: {text: "\U000F1054", align: TOP_LEFT, text_font: f_icon}
+              - label: {text: "Luces exteriores", align: BOTTOM_LEFT, width: 100%, long_mode: WRAP, text_font: f_small, text_color: 0xF2F4F7}
+            on_click:
+              - homeassistant.action:
+                  action: light.toggle
+                  data: {entity_id: light.luces_exterior}
+        - button:
+            styles: st_action
+            x: 247
+            y: 360
+            width: 128
+            height: 104
+            pad_all: 12
+            widgets:
+              - label: {text: "\U000F12CE", align: TOP_LEFT, text_font: f_icon}
+              - label: {text: "Apagar luces", align: BOTTOM_LEFT, width: 100%, long_mode: WRAP, text_font: f_small, text_color: 0xF2F4F7}
+            on_click:
+              - homeassistant.action:
+                  action: light.turn_off
+                  data:
+                    entity_id: light.luz_sala_cocina, light.luz_pasillo_habitacion, light.luz_mesa_despacho, light.luces_exterior
+        - button:
+            styles: st_action
+            x: 386
+            y: 360
+            width: 128
+            height: 104
+            pad_all: 12
+            widgets:
+              - label: {text: "\U000F0795", align: TOP_LEFT, text_font: f_icon, text_color: 0x7CC8FF}
+              - label: {text: "Subir persianas", align: BOTTOM_LEFT, width: 100%, long_mode: WRAP, text_font: f_small, text_color: 0xF2F4F7}
+            on_click:
+              - homeassistant.action:
+                  action: cover.open_cover
+                  data: {entity_id: all}
+        - button:
+            styles: st_action
+            x: 525
+            y: 360
+            width: 128
+            height: 104
+            pad_all: 12
+            widgets:
+              - label: {text: "\U000F04DB", align: TOP_LEFT, text_font: f_icon, text_color: 0x7CC8FF}
+              - label: {text: "Parar persianas", align: BOTTOM_LEFT, width: 100%, long_mode: WRAP, text_font: f_small, text_color: 0xF2F4F7}
+            on_click:
+              - homeassistant.action:
+                  action: cover.stop_cover
+                  data: {entity_id: all}
+        - button:
+            styles: st_action
+            x: 664
+            y: 360
+            width: 128
+            height: 104
+            pad_all: 12
+            widgets:
+              - label: {text: "\U000F0792", align: TOP_LEFT, text_font: f_icon, text_color: 0x7CC8FF}
+              - label: {text: "Baixar persianas", align: BOTTOM_LEFT, width: 100%, long_mode: WRAP, text_font: f_small, text_color: 0xF2F4F7}
+            on_click:
+              - homeassistant.action:
+                  action: cover.close_cover
+                  data: {entity_id: all}
+
+    # ───────────── 1 · LUCES ─────────────
+    - id: pg_lights
+      styles: st_page
+      scrollable: false
+      widgets:
+        - label: {text: "Luces", x: 108, y: 24, styles: st_title}
+        - button:
+            styles: st_btn_small
+            x: 472
+            y: 22
+            width: 148
+            height: 46
+            widgets:
+              - label: {text: "Acender todas", align: CENTER, text_font: f_small, text_color: 0xF2F4F7}
+            on_click:
+              - homeassistant.action:
+                  action: light.turn_on
+                  data:
+                    entity_id: light.luz_sala_cocina, light.luz_pasillo_habitacion, light.luz_mesa_despacho, light.luces_exterior
+        - button:
+            styles: st_btn_small
+            x: 628
+            y: 22
+            width: 148
+            height: 46
+            widgets:
+              - label: {text: "Apagar todas", align: CENTER, text_font: f_small, text_color: 0xF2F4F7}
+            on_click:
+              - homeassistant.action:
+                  action: light.turn_off
+                  data:
+                    entity_id: light.luz_sala_cocina, light.luz_pasillo_habitacion, light.luz_mesa_despacho, light.luces_exterior
+        - !include {file: widgets/light_tile.yaml, vars: {id: sala_cocina, entity: light.luz_sala_cocina, name: "Salón · Cociña", icon: "\U000F0769", x: 108, y: 84}}
+        - !include {file: widgets/light_tile.yaml, vars: {id: pasillo_hab, entity: light.luz_pasillo_habitacion, name: "Pasillo", icon: "\U000F0769", x: 446, y: 84}}
+        - !include {file: widgets/light_tile.yaml, vars: {id: mesa_despacho, entity: light.luz_mesa_despacho, name: "Mesa do estudo", icon: "\U000F095F", x: 108, y: 280}}
+        - !include {file: widgets/light_tile.yaml, vars: {id: exterior, entity: light.luces_exterior, name: "Exterior", icon: "\U000F1054", x: 446, y: 280}}
+
+    # ───────────── 2 · PERSIANAS (toca una tarjeta para ver el detalle) ─────────────
+    - id: pg_covers
+      styles: st_page
+      scrollable: false
+      widgets:
+        - label: {text: "Persianas", x: 108, y: 24, styles: st_title}
+        - button:
+            styles: st_btn_small
+            x: 424
+            y: 22
+            width: 112
+            height: 46
+            widgets:
+              - label: {text: "Subir todas", align: CENTER, text_font: f_small, text_color: 0xF2F4F7}
+            on_click:
+              - homeassistant.action:
+                  action: cover.open_cover
+                  data: {entity_id: all}
+        - button:
+            styles: st_btn_small
+            x: 544
+            y: 22
+            width: 112
+            height: 46
+            widgets:
+              - label: {text: "Parar todas", align: CENTER, text_font: f_small, text_color: 0xF2F4F7}
+            on_click:
+              - homeassistant.action:
+                  action: cover.stop_cover
+                  data: {entity_id: all}
+        - button:
+            styles: st_btn_small
+            x: 664
+            y: 22
+            width: 112
+            height: 46
+            widgets:
+              - label: {text: "Baixar todas", align: CENTER, text_font: f_small, text_color: 0xF2F4F7}
+            on_click:
+              - homeassistant.action:
+                  action: cover.close_cover
+                  data: {entity_id: all}
+        # Cuadrícula fija 4 columnas, sin scroll (más fluido)
+        - label: {text: "PISO 1", x: 100, y: 76, text_font: f_small, text_color: 0xB8BEC7}
+        # Ordenadas por piso
+        - !include {file: widgets/cover_card.yaml, vars: {id: estor, idx: 1, entity: cover.estor_ventanal, name: "Ventanal", x: 100, y: 98}}
+        - !include {file: widgets/cover_card.yaml, vars: {id: sala, idx: 0, entity: cover.persiana_sala, name: "Salón", x: 276, y: 98}}
+        - !include {file: widgets/cover_card.yaml, vars: {id: cocina, idx: 2, entity: cover.persiana_cocina, name: "Cociña", x: 452, y: 98}}
+        - !include {file: widgets/cover_card.yaml, vars: {id: bano_blanco, idx: 6, entity: cover.persiana_bano_blanco, name: "Baño", x: 628, y: 98}}
+        - !include {file: widgets/cover_card.yaml, vars: {id: pasillo, idx: 5, entity: cover.persiana_pasillo, name: "Pasillo", x: 100, y: 218}}
+        - !include {file: widgets/cover_card.yaml, vars: {id: dorm, idx: 4, entity: cover.persiana_dormitorio, name: "Dormitorio", x: 276, y: 218}}
+        - !include {file: widgets/cover_card.yaml, vars: {id: despacho, idx: 3, entity: cover.persiana_despacho, name: "Estudo", x: 452, y: 218}}
+        - label: {text: "PISO 2", x: 100, y: 338, text_font: f_small, text_color: 0xB8BEC7}
+        - !include {file: widgets/cover_card.yaml, vars: {id: hab2, idx: 9, entity: cover.persiana_habitacion_2, name: "Hab. 2", x: 100, y: 360}}
+        - !include {file: widgets/cover_card.yaml, vars: {id: hab1, idx: 8, entity: cover.persiana_habitacion_1, name: "Hab. 1", x: 276, y: 360}}
+        - !include {file: widgets/cover_card.yaml, vars: {id: principal, idx: 7, entity: cover.persiana_habitacion_principal, name: "Hab. principal", x: 452, y: 360}}
+        - !include {file: widgets/cover_card.yaml, vars: {id: bano_arriba, idx: 10, entity: cover.persiana_bano_arriba, name: "Baño arriba", x: 628, y: 360}}
+
+    # ───────────── 3 · CLIMA: deshumidificador ─────────────
+    - id: pg_climate
+      styles: st_page
+      scrollable: false
+      widgets:
+        - label: {text: "Clima", x: 108, y: 24, styles: st_title}
+        - obj:
+            styles: st_card
+            x: 108
+            y: 84
+            width: 668
+            height: 380
+            pad_all: 20
+            scrollable: false
+            widgets:
+              # Cabecera: nombre, estado e acender/apagar
+              - label: {text: "\U000F1099", x: 0, y: 0, text_font: f_icon_l, text_color: 0x7CC8FF}
+              - label: {text: "Deshumidificador", x: 64, y: 2, styles: st_title}
+              - label: {id: dh_status, text: "", x: 66, y: 38, text_font: f_small, text_color: 0xB8BEC7}
+              - button:
+                  id: dh_power
+                  styles: st_action
+                  align: TOP_RIGHT
+                  width: 176
+                  height: 60
+                  pad_all: 0
+                  checkable: true
+                  checked:
+                    bg_color: 0x3D2E0F
+                    text_color: 0xF5B841
+                  widgets:
+                    - label: {text: "\U000F0425", align: LEFT_MID, x: 18, text_font: f_icon}
+                    - label: {id: dh_power_lbl, text: "Acender", align: LEFT_MID, x: 58, text_font: f_body}
+                  on_click:
+                    - homeassistant.action:
+                        action: humidifier.toggle
+                        data: {entity_id: humidifier.deshumidificador}
+
+              # Humidade agora
+              - obj:
+                  x: 0
+                  y: 88
+                  width: 196
+                  height: 150
+                  bg_color: 0x1A2029
+                  bg_opa: COVER
+                  border_width: 0
+                  radius: 16
+                  pad_all: 16
+                  scrollable: false
+                  clickable: false
+                  widgets:
+                    - label: {text: "Humidade agora", align: TOP_LEFT, text_font: f_small, text_color: 0xB8BEC7}
+                    - label: {id: dh_hum_lbl, text: "", align: BOTTOM_LEFT, text_font: f_big, text_color: 0xFFFFFF}
+              # Obxectivo: toca para cambialo
+              - button:
+                  x: 216
+                  y: 88
+                  width: 196
+                  height: 150
+                  bg_color: 0x1A2029
+                  bg_opa: COVER
+                  border_width: 0
+                  shadow_width: 0
+                  radius: 16
+                  pad_all: 16
+                  pressed:
+                    bg_color: 0x262E3A
+                  widgets:
+                    - label: {text: "Obxectivo", align: TOP_LEFT, text_font: f_small, text_color: 0xB8BEC7}
+                    - label: {text: "\U000F03EB", align: TOP_RIGHT, text_font: f_icon_s, text_color: 0x7CC8FF}
+                    - label: {id: dh_target_lbl, text: "", align: BOTTOM_LEFT, text_font: f_big, text_color: 0x7CC8FF}
+                  on_click:
+                    - lambda: |-
+                        float t = id(dh_target).has_state() ? id(dh_target).state : NAN;
+                        id(dh_edit) = std::isnan(t) ? 50 : (int) lroundf(t);
+                    - script.execute: dh_menu_refresh
+                    - lvgl.widget.show: dh_menu
+              # Depósito: OK / Cheo
+              - obj:
+                  id: dh_tank_box
+                  x: 432
+                  y: 88
+                  width: 196
+                  height: 150
+                  bg_color: 0x1A2029
+                  bg_opa: COVER
+                  border_width: 0
+                  radius: 16
+                  pad_all: 16
+                  scrollable: false
+                  clickable: false
+                  widgets:
+                    - label: {text: "Depósito", align: TOP_LEFT, text_font: f_small, text_color: 0xB8BEC7}
+                    - label: {id: dh_tank_icon, text: "\U000F1502", align: TOP_RIGHT, text_font: f_icon_s, text_color: 0x8BD17C}
+                    - label: {id: dh_tank_lbl, text: "OK", align: BOTTOM_LEFT, text_font: f_big, text_color: 0x8BD17C}
+
+              # Velocidade do ventilador
+              - label: {text: "Velocidade", x: 0, y: 274, text_font: f_body, text_color: 0xF2F4F7}
+              - buttonmatrix:
+                  id: dh_fan
+                  x: 216
+                  y: 258
+                  width: 412
+                  height: 60
+                  bg_opa: TRANSP
+                  border_width: 0
+                  pad_all: 0
+                  pad_column: 12
+                  one_checked: true
+                  items:
+                    text_font: f_body
+                    text_color: 0xC9CED6
+                    bg_color: 0x1A2029
+                    bg_opa: COVER
+                    radius: 16
+                    border_width: 0
+                    shadow_width: 0
+                    pressed:
+                      bg_color: 0x262E3A
+                    checked:
+                      bg_color: 0x16354A
+                      text_color: 0x7CC8FF
+                  rows:
+                    - buttons:
+                        - text: "Baixa"
+                          control: {checkable: true}
+                          on_press:
+                            - homeassistant.action:
+                                action: select.select_option
+                                data: {entity_id: select.deshumidificador_fan_speed, option: Low}
+                        - text: "Alta"
+                          control: {checkable: true}
+                          on_press:
+                            - homeassistant.action:
+                                action: select.select_option
+                                data: {entity_id: select.deshumidificador_fan_speed, option: High}
+
+    # ───────────── 4 · CÁMARAS (pendiente: grabador Hikvision) ─────────────
+    - id: pg_cameras
+      styles: st_page
+      scrollable: false
+      widgets:
+        - label: {text: "Cámaras", x: 108, y: 24, styles: st_title}
+        - obj:
+            styles: st_card
+            x: 108
+            y: 84
+            width: 328
+            height: 250
+            scrollable: false
+            widgets:
+              - label: {text: "Cámara 1", align: TOP_LEFT, text_font: f_body}
+              - label: {text: "\U000F0BDB", align: CENTER, text_font: f_icon_l, text_color: 0x6B7380}
+              - label: {text: "Pendente de configurar", align: BOTTOM_MID, text_font: f_small, text_color: 0xB8BEC7}
+        - obj:
+            styles: st_card
+            x: 448
+            y: 84
+            width: 328
+            height: 250
+            scrollable: false
+            widgets:
+              - label: {text: "Cámara 2", align: TOP_LEFT, text_font: f_body}
+              - label: {text: "\U000F0BDB", align: CENTER, text_font: f_icon_l, text_color: 0x6B7380}
+              - label: {text: "Pendente de configurar", align: BOTTOM_MID, text_font: f_small, text_color: 0xB8BEC7}
+
+    # ───────────── 5 · MÉTRICAS (valores + mini-gráficas de 2 h + indicador de consumo) ─────────────
+    - id: pg_metrics
+      styles: st_page
+      scrollable: false
+      widgets:
+        - label: {text: "Métricas", x: 108, y: 20, styles: st_title}
+        - label: {text: "Gráficas: últimas 2 h", x: 260, y: 32, text_font: f_small, text_color: 0xB8BEC7}
+
+        # Temperatura exterior
+        - obj:
+            styles: st_card
+            x: 100
+            y: 70
+            width: 218
+            height: 192
+            scrollable: false
+            widgets:
+              - label: {text: "Exterior", align: TOP_LEFT, text_font: f_small, text_color: 0xB8BEC7}
+              - label: {text: "\U000F050F", align: TOP_RIGHT, text_font: f_icon_s, text_color: 0xFF9F5A}
+              - label: {id: m_temp, text: "--", x: 0, y: 22, text_font: f_big, text_color: 0xFFFFFF}
+              - line:
+                  id: sk_temp
+                  x: 0
+                  y: 96
+                  styles: st_spark
+                  line_color: 0xFF9F5A
+                  points: [{x: 0, y: 30}, {x: 186, y: 30}]
+        # Humedad
+        - obj:
+            styles: st_card
+            x: 330
+            y: 70
+            width: 218
+            height: 192
+            scrollable: false
+            widgets:
+              - label: {text: "Humidade", align: TOP_LEFT, text_font: f_small, text_color: 0xB8BEC7}
+              - label: {text: "\U000F058E", align: TOP_RIGHT, text_font: f_icon_s, text_color: 0x7CC8FF}
+              - label: {id: m_hum, text: "--", x: 0, y: 22, text_font: f_big, text_color: 0xFFFFFF}
+              - line:
+                  id: sk_hum
+                  x: 0
+                  y: 96
+                  styles: st_spark
+                  line_color: 0x7CC8FF
+                  points: [{x: 0, y: 30}, {x: 186, y: 30}]
+        # Consumo (gráfica)
+        - obj:
+            styles: st_card
+            x: 100
+            y: 274
+            width: 218
+            height: 192
+            scrollable: false
+            widgets:
+              - label: {text: "Consumo", align: TOP_LEFT, text_font: f_small, text_color: 0xB8BEC7}
+              - label: {text: "\U000F140B", align: TOP_RIGHT, text_font: f_icon_s, text_color: 0xF5B841}
+              - label: {id: m_pmax, text: "--", x: 0, y: 26, text_font: f_title, text_color: 0xFFFFFF}
+              - label: {text: "máximo", x: 0, y: 62, text_font: f_small, text_color: 0xB8BEC7}
+              - line:
+                  id: sk_power
+                  x: 0
+                  y: 96
+                  styles: st_spark
+                  line_color: 0xF5B841
+                  points: [{x: 0, y: 30}, {x: 186, y: 30}]
+        # Sol
+        - obj:
+            styles: st_card
+            x: 330
+            y: 274
+            width: 218
+            height: 192
+            scrollable: false
+            widgets:
+              - label: {text: "Sol", align: TOP_LEFT, text_font: f_small, text_color: 0xB8BEC7}
+              - label: {text: "\U000F059C", x: 0, y: 40, text_font: f_icon, text_color: 0xF5B841}
+              - label: {id: m_sunrise, text: "--", x: 44, y: 34, text_font: f_title, text_color: 0xFFFFFF}
+              - label: {text: "\U000F059B", x: 0, y: 104, text_font: f_icon, text_color: 0xFF9F5A}
+              - label: {id: m_sunset, text: "--", x: 44, y: 98, text_font: f_title, text_color: 0xFFFFFF}
+        # Indicador de consumo actual (escala = potencia contratada, 3 kW)
+        - obj:
+            styles: st_card
+            x: 560
+            y: 70
+            width: 228
+            height: 396
+            scrollable: false
+            widgets:
+              - label: {text: "Consumo agora", align: TOP_LEFT, text_font: f_small, text_color: 0xB8BEC7}
+              - arc:
+                  id: arc_power
+                  align: TOP_MID
+                  y: 28
+                  width: 184
+                  height: 184
+                  min_value: 0
+                  max_value: 3000
+                  value: 0
+                  start_angle: 135
+                  end_angle: 45
+                  adjustable: false
+                  clickable: false
+                  arc_width: 16
+                  arc_color: 0x232A34
+                  arc_rounded: true
+                  bg_opa: TRANSP
+                  indicator:
+                    arc_width: 16
+                    arc_color: 0x8BD17C
+                    arc_rounded: true
+                  knob:
+                    bg_opa: TRANSP
+                    pad_all: 0
+              - label: {id: m_power, text: "--", align: TOP_MID, y: 96, text_font: f_big, text_color: 0xFFFFFF}
+              - label: {text: "W", align: TOP_MID, y: 146, text_font: f_small, text_color: 0xB8BEC7}
+              # Extremos de la escala (el arco va de 135° a 45°)
+              - label: {text: "0", x: 35, y: 188, text_font: f_small, text_color: 0x6B7380}
+              - label: {text: "3 kW", x: 140, y: 188, text_font: f_small, text_color: 0x6B7380}
+              - label: {text: "Tensión", x: 0, y: 236, text_font: f_small, text_color: 0xB8BEC7}
+              - label: {id: m_voltage, text: "--", align: TOP_RIGHT, y: 232, text_font: f_body, text_color: 0xFFFFFF}
+              - label: {text: "Enerxía total", x: 0, y: 284, text_font: f_small, text_color: 0xB8BEC7}
+              - label: {id: m_energy, text: "--", align: TOP_RIGHT, y: 280, text_font: f_body, text_color: 0xFFFFFF}
+              - label: {id: m_power_free, text: "Dispoñible -- kW", align: BOTTOM_MID, text_font: f_small, text_color: 0xB8BEC7}
+
+    # ───────────── 6 · PLANO: piso 1, piso 2 y fachada (generado con tools/gen_plano.py) ─────────────
+    # Salas con luz: tocar enciende/apaga. Botones de %: abren el detalle de esa persiana.
+    - id: pg_plan
+      styles: st_page
+      scrollable: false
+      widgets:
+        # Columna: vista, resumen y luces exteriores
+        - buttonmatrix:
+            id: plan_tabs
+            x: 100
+            y: 6
+            width: 76
+            height: 196
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            pad_row: 8
+            one_checked: true
+            items:
+              text_font: f_small
+              text_color: 0xC9CED6
+              bg_color: 0x1A2029
+              bg_opa: COVER
+              radius: 14
+              border_width: 0
+              shadow_width: 0
+              pressed:
+                bg_color: 0x262E3A
+              checked:
+                bg_color: 0x222A35
+                text_color: 0xF5B841
+            rows:
+              - buttons:
+                  - text: "Piso 1"
+                    control: {checkable: true, checked: true}
+                    on_press:
+                      - script.execute: {id: plan_go, v: 0}
+              - buttons:
+                  - text: "Piso 2"
+                    control: {checkable: true}
+                    on_press:
+                      - script.execute: {id: plan_go, v: 1}
+              - buttons:
+                  - text: "Fachada"
+                    control: {checkable: true}
+                    on_press:
+                      - script.execute: {id: plan_go, v: 2}
+        # Resumen de la vista: luces acesas (piso 1) o lado de la fachada, e persianas abertas.
+        # Los grupos los coloca y muestra panel::plan_summary (centrados en la tarjeta).
+        - obj:
+            styles: st_card
+            x: 100
+            y: 212
+            width: 76
+            height: 172
+            pad_all: 0
+            scrollable: false
+            widgets:
+              - obj:
+                  id: sum_light_box
+                  x: 0
+                  y: 10
+                  width: 100%
+                  height: 66
+                  bg_opa: TRANSP
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  clickable: false
+                  widgets:
+                    - label: {text: "\U000F0769", align: TOP_MID, y: 0, text_font: f_icon_s, text_color: 0xF5B841}
+                    - label: {id: sum_light_val, text: "0/3", align: TOP_MID, y: 22, text_font: f_body, text_color: 0xFFFFFF}
+                    - label: {text: "acesas", align: TOP_MID, y: 46, text_font: f_small, text_color: 0xB8BEC7}
+              - obj:
+                  id: sum_side_box
+                  x: 0
+                  y: 10
+                  width: 100%
+                  height: 66
+                  bg_opa: TRANSP
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  clickable: false
+                  widgets:
+                    - label: {text: "\U000F018C", align: TOP_MID, y: 0, text_font: f_icon_s, text_color: 0x7CC8FF}
+                    - label: {id: sum_side_name, text: "Principal", align: TOP_MID, y: 22, text_font: f_small, text_color: 0xFFFFFF}
+                    - label: {id: sum_side_dir, text: "sur", align: TOP_MID, y: 46, text_font: f_small, text_color: 0xB8BEC7}
+              - obj:
+                  id: sum_cover_box
+                  x: 0
+                  y: 10
+                  width: 100%
+                  height: 66
+                  bg_opa: TRANSP
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  clickable: false
+                  widgets:
+                    - label: {text: "\U000F111C", align: TOP_MID, y: 0, text_font: f_icon_s, text_color: 0x7CC8FF}
+                    - label: {id: sum_cover_val, text: "0/7", align: TOP_MID, y: 22, text_font: f_body, text_color: 0xFFFFFF}
+                    - label: {text: "abertas", align: TOP_MID, y: 46, text_font: f_small, text_color: 0xB8BEC7}
+        # Luces exteriores (encendida = ámbar, como sus marcas en el plano)
+        - button:
+            id: pl_ext_btn
+            styles: st_action
+            x: 100
+            y: 394
+            width: 76
+            height: 80
+            pad_all: 6
+            checked:
+              bg_color: 0x3D2E0F
+              text_color: 0xF5B841
+            widgets:
+              - label: {text: "\U000F1054", align: TOP_MID, y: 6, text_font: f_icon}
+              - label: {text: "Exterior", align: BOTTOM_MID, y: -4, text_font: f_small}
+            on_click:
+              - homeassistant.action:
+                  action: light.toggle
+                  data: {entity_id: light.luces_exterior}
+        # Vistas (una visible cada vez); cada una ocupa el recuadro 186,6 – 792,474
+        - obj:
+            id: plan_p1
+            x: 186
+            y: 6
+            width: 606
+            height: 468
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            widgets: !include widgets/plano_piso1.yaml
+        - obj:
+            id: plan_p2
+            hidden: true
+            x: 186
+            y: 6
+            width: 606
+            height: 468
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            widgets: !include widgets/plano_piso2.yaml
+        # Fachada: un lado visible cada vez; ◀ ▶ (o deslizar el dedo) giran la casa
+        - obj:
+            id: plan_fac
+            hidden: true
+            x: 186
+            y: 6
+            width: 606
+            height: 468
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            scrollable: false
+            widgets:
+              - obj:
+                  id: plan_f0
+                  x: 0
+                  y: 0
+                  width: 606
+                  height: 468
+                  bg_opa: TRANSP
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  clickable: false
+                  widgets: !include widgets/plano_fachada_0.yaml
+              - obj:
+                  id: plan_f1
+                  hidden: true
+                  x: 0
+                  y: 0
+                  width: 606
+                  height: 468
+                  bg_opa: TRANSP
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  clickable: false
+                  widgets: !include widgets/plano_fachada_1.yaml
+              - obj:
+                  id: plan_f2
+                  hidden: true
+                  x: 0
+                  y: 0
+                  width: 606
+                  height: 468
+                  bg_opa: TRANSP
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  clickable: false
+                  widgets: !include widgets/plano_fachada_2.yaml
+              - obj:
+                  id: plan_f3
+                  hidden: true
+                  x: 0
+                  y: 0
+                  width: 606
+                  height: 468
+                  bg_opa: TRANSP
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  clickable: false
+                  widgets: !include widgets/plano_fachada_3.yaml
+              - button:
+                  id: fac_prev
+                  x: 6
+                  y: 4
+                  width: 104
+                  height: 38
+                  bg_color: 0x1A2029
+                  bg_opa: COVER
+                  radius: 19
+                  border_width: 0
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed:
+                    bg_color: 0x262E3A
+                  widgets:
+                    - obj:
+                        align: CENTER
+                        width: SIZE_CONTENT
+                        height: SIZE_CONTENT
+                        bg_opa: TRANSP
+                        border_width: 0
+                        pad_all: 0
+                        clickable: false
+                        layout:
+                          type: FLEX
+                          flex_flow: ROW
+                          flex_align_cross: CENTER
+                          pad_column: 4
+                        widgets:
+                          - label: {text: "\U000F0141", text_font: f_icon_s, text_color: 0xB8BEC7}
+                          - label: {id: fac_prev_lbl, text: "Oeste", text_font: f_small, text_color: 0xF2F4F7}
+                  on_click:
+                    - lambda: "panel::fac_show(panel::fac_side - 1);"
+              - button:
+                  id: fac_next
+                  x: 496
+                  y: 4
+                  width: 104
+                  height: 38
+                  bg_color: 0x1A2029
+                  bg_opa: COVER
+                  radius: 19
+                  border_width: 0
+                  shadow_width: 0
+                  pad_all: 0
+                  pressed:
+                    bg_color: 0x262E3A
+                  widgets:
+                    - obj:
+                        align: CENTER
+                        width: SIZE_CONTENT
+                        height: SIZE_CONTENT
+                        bg_opa: TRANSP
+                        border_width: 0
+                        pad_all: 0
+                        clickable: false
+                        layout:
+                          type: FLEX
+                          flex_flow: ROW
+                          flex_align_cross: CENTER
+                          pad_column: 4
+                        widgets:
+                          - label: {id: fac_next_lbl, text: "Leste", text_font: f_small, text_color: 0xF2F4F7}
+                          - label: {text: "\U000F0142", text_font: f_icon_s, text_color: 0xB8BEC7}
+                  on_click:
+                    - lambda: "panel::fac_show(panel::fac_side + 1);"
+
+    # ───────────── 7 · AUTOMATIZACIÓNS (as automatizacións están en HA; aquí acéndense e vese a fase) ─────────────
+    - id: pg_auto
+      styles: st_page
+      scrollable: false
+      widgets:
+        - label: {text: "Automatizacións", x: 108, y: 20, styles: st_title}
+        - label: {text: "Funcionan en Home Assistant aínda que o panel estea apagado", x: 108, y: 56, text_font: f_small, text_color: 0xB8BEC7}
+        # Fora da casa: interruptor = input_boolean.fora_da_casa
+        - obj:
+            id: au_away_card
+            styles: st_card
+            x: 100
+            y: 92
+            width: 688
+            height: 186
+            pad_all: 20
+            border_width: 2
+            border_color: 0x171C24
+            scrollable: false
+            checked:
+              bg_color: 0x1E1A10
+              border_color: 0xF5B841
+            widgets:
+              - obj:
+                  x: 0
+                  y: 0
+                  width: 72
+                  height: 72
+                  radius: 36
+                  bg_color: 0x262E3A
+                  bg_opa: COVER
+                  border_width: 0
+                  pad_all: 0
+                  scrollable: false
+                  clickable: false
+                  widgets:
+                    - label: {id: au_away_icon, text: "\U000F0F9B", align: CENTER, text_font: f_icon_l, text_color: 0xB8BEC7}
+              - label: {text: "Fora da casa", x: 92, y: 2, styles: st_title}
+              - label: {id: au_away_state, text: "Desactivada", x: 92, y: 42, text_font: f_body, text_color: 0xB8BEC7}
+              - switch:
+                  id: au_away_sw
+                  align: TOP_RIGHT
+                  y: 10
+                  width: 96
+                  height: 52
+                  bg_color: 0x262E3A
+                  indicator:
+                    bg_color: 0x262E3A
+                    checked:
+                      bg_color: 0xF5B841
+                  knob:
+                    bg_color: 0xF2F4F7
+                    pad_all: -4
+                  on_change:
+                    - homeassistant.action:
+                        action: !lambda 'return std::string(x ? "input_boolean.turn_on" : "input_boolean.turn_off");'
+                        data:
+                          entity_id: input_boolean.fora_da_casa
+              - label:
+                  text: "Simula que hai xente na casa: as luces acéndense e apáganse ao chou ao serán e as persianas móvense ao longo do día segundo lles dea o sol."
+                  x: 0
+                  y: 92
+                  width: 100%
+                  long_mode: WRAP
+                  text_font: f_small
+                  text_color: 0xC9CED6
+        # Fases do día (a actual, marcada)
+        - obj:
+            id: au_day
+            styles: st_card
+            x: 100
+            y: 292
+            width: 221
+            height: 172
+            pad_all: 14
+            border_width: 2
+            border_color: 0x171C24
+            scrollable: false
+            checked:
+              border_color: 0xF5B841
+            widgets:
+              - label: {text: "\U000F0599", x: 0, y: 0, text_font: f_icon, text_color: 0xF5B841}
+              - label: {text: "Día", x: 38, y: 4, text_font: f_body, text_color: 0xF2F4F7}
+              - label: {id: au_day_now, text: "AGORA", align: TOP_RIGHT, y: 8, hidden: true, text_font: f_small, text_color: 0xF5B841}
+              - label:
+                  text: "Persianas ao chou: pouco abertas (5–20 %) onde dá o sol e máis (50–90 %) onde non. Cambian ao longo do día."
+                  x: 0
+                  y: 42
+                  width: 100%
+                  long_mode: WRAP
+                  text_font: f_small
+                  text_color: 0xB8BEC7
+        - obj:
+            id: au_eve
+            styles: st_card
+            x: 334
+            y: 292
+            width: 221
+            height: 172
+            pad_all: 14
+            border_width: 2
+            border_color: 0x171C24
+            scrollable: false
+            checked:
+              border_color: 0xF5B841
+            widgets:
+              - label: {text: "\U000F059A", x: 0, y: 0, text_font: f_icon, text_color: 0xFF9F5A}
+              - label: {text: "Serán", x: 38, y: 4, text_font: f_body, text_color: 0xF2F4F7}
+              - label: {id: au_eve_now, text: "AGORA", align: TOP_RIGHT, y: 8, hidden: true, text_font: f_small, text_color: 0xF5B841}
+              - label:
+                  text: "Desde que escurece ata as 00:00, as luces acéndense e apáganse ao chou e as persianas quedan ao 40–60 % para que se vexan."
+                  x: 0
+                  y: 42
+                  width: 100%
+                  long_mode: WRAP
+                  text_font: f_small
+                  text_color: 0xB8BEC7
+        - obj:
+            id: au_night
+            styles: st_card
+            x: 567
+            y: 292
+            width: 221
+            height: 172
+            pad_all: 14
+            border_width: 2
+            border_color: 0x171C24
+            scrollable: false
+            checked:
+              border_color: 0xF5B841
+            widgets:
+              - label: {text: "\U000F0594", x: 0, y: 0, text_font: f_icon, text_color: 0x7CC8FF}
+              - label: {text: "Madrugada", x: 38, y: 4, text_font: f_body, text_color: 0xF2F4F7}
+              - label: {id: au_night_now, text: "AGORA", align: TOP_RIGHT, y: 8, hidden: true, text_font: f_small, text_color: 0xF5B841}
+              - label:
+                  text: "Persianas case pechadas (20–40 %). Unha vez por hora acéndese unha luz ao chou durante uns segundos."
+                  x: 0
+                  y: 42
+                  width: 100%
+                  long_mode: WRAP
+                  text_font: f_small
+                  text_color: 0xB8BEC7
+
+    # ───────────── 7 · DETALLE DE PERSIANA (compartida; la rellena el script cd_refresh) ─────────────
+    - id: pg_cover
+      styles: st_page
+      scrollable: false
+      widgets:
+        - button:
+            styles: st_btn_small
+            x: 104
+            y: 16
+            width: 52
+            height: 52
+            radius: 26
+            widgets:
+              - label: {text: "\U000F0141", align: CENTER, text_font: f_icon}
+            on_click:
+              - script.execute: close_cover
+        - label: {id: cd_floor, text: "", x: 172, y: 14, text_font: f_small, text_color: 0xB8BEC7}
+        - label: {id: cd_name, text: "", x: 172, y: 34, styles: st_title}
+
+        # Ventana dibujada: cristal (amarelado si la luz de la sala está encendida), parteluz y la persiana,
+        # que baja desde arriba como la de verdad. Encima, un deslizador invisible: arrastrar arriba/abajo
+        # mueve la persiana dibujada y al soltar se envía la posición a HA. A su derecha, posiciones rápidas.
+        - obj:
+            id: cd_glass
+            x: 168
+            y: 92
+            width: 110
+            height: 368
+            bg_color: 0x2B5070
+            bg_opa: COVER
+            border_width: 4
+            border_color: 0xB8BEC7
+            radius: 6
+            pad_all: 0
+            scrollable: false
+            clickable: false
+            checked:
+              bg_color: 0xE2B95A
+            widgets:
+              - obj: {align: CENTER, width: 4, height: 100%, bg_color: 0xB8BEC7, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+              - obj: {align: CENTER, width: 100%, height: 4, bg_color: 0xB8BEC7, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+              - obj:
+                  id: cd_blind
+                  align: TOP_MID
+                  width: 100%
+                  height: 360
+                  bg_color: 0x6B7686
+                  bg_opa: COVER
+                  border_width: 6
+                  border_side: BOTTOM
+                  border_color: 0x9AA3B0
+                  radius: 0
+                  pad_all: 0
+                  scrollable: false
+                  clickable: false
+                  widgets:
+                    - obj: {x: 0, y: 14, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 26, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 38, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 50, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 62, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 74, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 86, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 98, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 110, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 122, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 134, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 146, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 158, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 170, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 182, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 194, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 206, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 218, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 230, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 242, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 254, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 266, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 278, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 290, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 302, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 314, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 326, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 338, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+                    - obj: {x: 0, y: 350, width: 100%, height: 2, bg_color: 0x58626F, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+        - slider:
+            id: cd_slider
+            x: 168
+            y: 92
+            width: 110
+            height: 368
+            min_value: 0
+            max_value: 100
+            value: 0
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            indicator:
+              bg_opa: TRANSP
+            knob:
+              bg_opa: TRANSP
+              border_width: 0
+              shadow_width: 0
+              pad_all: 0
+            on_value:
+              - lambda: "panel::detail_blind(x);"
+            on_release:
+              - homeassistant.action:
+                  action: cover.set_cover_position
+                  data:
+                    entity_id: !lambda "return std::string(panel::COVERS[id(cur_cover)].entity);"
+                    position: !lambda "return esphome::to_string((int) x);"
+        - !include {file: widgets/preset_row.yaml, vars: {x: 288, y: 92, action: cover.set_cover_position, field: position}}
+
+        # Estado y mandos
+        - label: {id: cd_state, text: "", x: 420, y: 84, width: 360, long_mode: DOT, styles: st_title}
+        - label: {id: cd_pos, text: "", x: 420, y: 124, text_font: f_small, text_color: 0xB8BEC7}
+        - buttonmatrix:
+            x: 420
+            y: 154
+            width: 360
+            height: 72
+            bg_opa: TRANSP
+            border_width: 0
+            pad_all: 0
+            pad_column: 12
+            items:
+              text_font: f_icon
+              text_color: 0xF2F4F7
+              bg_color: 0x262E3A
+              bg_opa: COVER
+              radius: 16
+              border_width: 0
+              shadow_width: 0
+              pressed:
+                bg_color: 0x3A4555
+            rows:
+              - buttons:
+                  - text: "\U000F0143"
+                    on_press:
+                      - homeassistant.action:
+                          action: cover.open_cover
+                          data: {entity_id: !lambda "return std::string(panel::COVERS[id(cur_cover)].entity);"}
+                  - text: "\U000F04DB"
+                    on_press:
+                      - homeassistant.action:
+                          action: cover.stop_cover
+                          data: {entity_id: !lambda "return std::string(panel::COVERS[id(cur_cover)].entity);"}
+                  - text: "\U000F0140"
+                    on_press:
+                      - homeassistant.action:
+                          action: cover.close_cover
+                          data: {entity_id: !lambda "return std::string(panel::COVERS[id(cur_cover)].entity);"}
+
+        # ¿Dálle o sol a esta ventana? (panel::sun_card: orientación da fachada, sol calculado e nubes de HA)
+        - obj:
+            styles: st_card
+            x: 420
+            y: 242
+            width: 360
+            height: 222
+            scrollable: false
+            widgets:
+              - label: {id: cd_sun_icon, text: "\U000F0599", x: 0, y: 0, text_font: f_icon_l, text_color: 0xF5B841}
+              - label: {text: "SOL NESTA VENTÁ", x: 62, y: 2, text_font: f_small, text_color: 0x8A93A0}
+              - label: {id: cd_sun_title, text: "", x: 62, y: 22, width: 266, long_mode: DOT, text_font: f_body, text_color: 0xF2F4F7}
+              - obj: {x: 0, y: 64, width: 100%, height: 1, bg_color: 0x262E3A, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+              - label: {text: "\U000F018C", x: 0, y: 76, text_font: f_icon_s, text_color: 0x8A93A0}
+              - label: {id: cd_sun_face, text: "", x: 30, y: 78, text_font: f_small, text_color: 0xC9CED6}
+              - label: {text: "\U000F05A8", x: 0, y: 104, text_font: f_icon_s, text_color: 0x8A93A0}
+              - label: {id: cd_sun_pos, text: "", x: 30, y: 106, text_font: f_small, text_color: 0xC9CED6}
+              - label: {text: "\U000F0590", x: 0, y: 132, text_font: f_icon_s, text_color: 0x8A93A0}
+              - label: {id: cd_sun_cloud, text: "", x: 30, y: 134, text_font: f_small, text_color: 0xC9CED6}
+              - label: {id: cd_sun_next, text: "", x: 0, y: 166, width: 100%, long_mode: DOT, text_font: f_small, text_color: 0xF5B841}
+
+    # ───────────── 8 · REPOSO (sin barra lateral; tocar para volver) ─────────────
+    - id: pg_sleep
+      bg_color: 0x05070A
+      bg_opa: COVER
+      pad_all: 0
+      scrollable: false
+      widgets:
+        # Imagen y nombre de la casa (substitutions en panel-8048s070.yaml)
+        - image: {src: img_reposo, x: 66, y: 130}
+        - label:
+            text: "${home_name}"
+            x: 0
+            y: 334
+            width: 292
+            text_align: CENTER
+            text_font: f_small
+            text_color: 0x8A93A0
+            text_letter_space: 2
+        # Separador
+        - obj:
+            x: 292
+            y: 100
+            width: 3
+            height: 280
+            bg_color: 0xF5B841
+            bg_opa: COVER
+            border_width: 0
+            radius: 2
+            scrollable: false
+        # Reloj, fecha y tiempo
+        - label: {id: sl_clock, text: "--:--", x: 326, y: 64, text_font: f_clock, text_color: 0xFFFFFF}
+        - label: {id: sl_date, text: "", x: 336, y: 210, text_font: f_body, text_color: 0xB8BEC7}
+        - label: {id: sl_wx_icon, text: "\U000F0595", x: 336, y: 250, text_font: f_icon, text_color: 0xF5B841}
+        - label: {id: sl_temp, text: "--°", x: 376, y: 248, text_font: f_title, text_color: 0xFFFFFF}
+        # Firma
+        - label: {text: "\U000F07D0", x: 334, y: 326, text_font: f_icon, text_color: 0x41BDF5}
+        - label:
+            text: "HOME ASSISTANT"
+            x: 374
+            y: 324
+            text_font: f_title
+            text_color: 0xFFFFFF
+            text_letter_space: 5
+        - label:
+            text: "${signature}"
+            x: 376
+            y: 366
+            text_font: f_body
+            text_color: 0xF5B841
+            text_letter_space: 8
+        - obj:
+            x: 0
+            y: 476
+            width: 800
+            height: 4
+            bg_color: 0xF5B841
+            bg_opa: COVER
+            border_width: 0
+            radius: 0
+            scrollable: false
+        # Capa táctil a pantalla completa: cualquier toque despierta
+        - button:
+            x: 0
+            y: 0
+            width: 800
+            height: 480
+            bg_opa: TRANSP
+            border_width: 0
+            shadow_width: 0
+            outline_width: 0
+            pressed:
+              bg_opa: TRANSP
+            on_click:
+              - script.execute: wake

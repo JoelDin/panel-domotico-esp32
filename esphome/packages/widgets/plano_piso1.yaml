@@ -1,0 +1,766 @@
+# GENERADO por tools/gen_plano.py — no editar a mano
+- obj:
+    x: 8
+    y: 8
+    width: 590
+    height: 452
+    bg_color: 0x2B3340
+    bg_opa: COVER
+    radius: 10
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- obj:
+    id: plr1_bano
+    x: 17
+    y: 270
+    width: 137
+    height: 181
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 6
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- obj:
+    id: plr1_dorm
+    x: 166
+    y: 270
+    width: 186
+    height: 181
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 6
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- button:
+    id: plr1_estudo
+    x: 364
+    y: 270
+    width: 225
+    height: 181
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 6
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    pressed:
+      bg_color: 0x222A35
+    checked:
+      bg_color: 0x3D2E0F
+    on_click:
+      - homeassistant.action:
+          action: light.toggle
+          data:
+            entity_id: light.luz_mesa_despacho
+- button:
+    id: plr1_pasillo
+    x: 17
+    y: 210
+    width: 335
+    height: 49
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 6
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    pressed:
+      bg_color: 0x222A35
+    checked:
+      bg_color: 0x3D2E0F
+    on_click:
+      - homeassistant.action:
+          action: light.toggle
+          data:
+            entity_id: light.luz_pasillo_habitacion
+- obj:
+    id: plr1_escaleira
+    x: 17
+    y: 17
+    width: 98
+    height: 181
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 6
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- button:
+    id: plr1_sala_0
+    x: 127
+    y: 17
+    width: 462
+    height: 181
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 6
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    pressed:
+      bg_color: 0x222A35
+    checked:
+      bg_color: 0x3D2E0F
+    on_click:
+      - homeassistant.action:
+          action: light.toggle
+          data:
+            entity_id: light.luz_sala_cocina
+- button:
+    id: plr1_sala_1
+    x: 364
+    y: 204
+    width: 225
+    height: 54
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 6
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    pressed:
+      bg_color: 0x222A35
+    checked:
+      bg_color: 0x3D2E0F
+    on_click:
+      - homeassistant.action:
+          action: light.toggle
+          data:
+            entity_id: light.luz_sala_cocina
+- obj:
+    id: pld1_0
+    x: 58
+    y: 258
+    width: 50
+    height: 13
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+    checked:
+      bg_color: 0x3D2E0F
+- obj:
+    id: pld1_1
+    x: 212
+    y: 258
+    width: 50
+    height: 13
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+    checked:
+      bg_color: 0x3D2E0F
+- obj:
+    id: pld1_2
+    x: 36
+    y: 197
+    width: 60
+    height: 13
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+    checked:
+      bg_color: 0x3D2E0F
+- obj:
+    id: pld1_3
+    x: 157
+    y: 197
+    width: 50
+    height: 13
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+    checked:
+      bg_color: 0x3D2E0F
+- obj:
+    id: pld1_4
+    x: 351
+    y: 212
+    width: 13
+    height: 44
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+    checked:
+      bg_color: 0x3D2E0F
+- obj:
+    id: pld1_5
+    x: 399
+    y: 258
+    width: 50
+    height: 13
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+    checked:
+      bg_color: 0x3D2E0F
+- obj:
+    id: pld1_6
+    x: 587
+    y: 212
+    width: 10
+    height: 44
+    bg_color: 0x1A2029
+    bg_opa: COVER
+    radius: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+    checked:
+      bg_color: 0x3D2E0F
+- line:
+    points: [{x: 21, y: 180}, {x: 63, y: 180}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 70, y: 180}, {x: 112, y: 180}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 21, y: 159}, {x: 63, y: 159}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 70, y: 159}, {x: 112, y: 159}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 21, y: 139}, {x: 63, y: 139}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 70, y: 139}, {x: 112, y: 139}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 21, y: 118}, {x: 63, y: 118}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 70, y: 118}, {x: 112, y: 118}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 21, y: 97}, {x: 63, y: 97}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 70, y: 97}, {x: 112, y: 97}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 21, y: 76}, {x: 63, y: 76}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 70, y: 76}, {x: 112, y: 76}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 21, y: 56}, {x: 63, y: 56}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 70, y: 56}, {x: 112, y: 56}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 21, y: 35}, {x: 63, y: 35}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 70, y: 35}, {x: 112, y: 35}]
+    line_width: 2
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    points: [{x: 66, y: 194}, {x: 66, y: 21}]
+    line_width: 3
+    line_color: 0x343D4A
+    line_rounded: true
+- line:
+    id: plf_0_1
+    points: [{x: 350, y: 187}, {x: 350, y: 28}]
+    line_width: 6
+    line_color: 0x4A5260
+    line_rounded: true
+    checked:
+      line_color: 0xF5B841
+- obj:
+    id: plf_1_1
+    x: 281
+    y: 226
+    width: 16
+    height: 16
+    bg_color: 0x4A5260
+    bg_opa: COVER
+    radius: 8
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+    checked:
+      bg_color: 0xF5B841
+- line:
+    id: plf_2_1
+    points: [{x: 504, y: 294}, {x: 575, y: 294}]
+    line_width: 6
+    line_color: 0x4A5260
+    line_rounded: true
+    checked:
+      line_color: 0xF5B841
+- obj:
+    id: plx_0_1
+    x: 348
+    y: 462
+    width: 20
+    height: 6
+    bg_color: 0x4A5260
+    bg_opa: COVER
+    radius: 3
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+    checked:
+      bg_color: 0xF5B841
+- obj:
+    id: plx_1_1
+    x: 532
+    y: 0
+    width: 20
+    height: 6
+    bg_color: 0x4A5260
+    bg_opa: COVER
+    radius: 3
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+    checked:
+      bg_color: 0xF5B841
+- obj:
+    id: pwb_pasillo
+    x: 10
+    y: 209
+    width: 8
+    height: 50
+    bg_color: 0x4A5260
+    bg_opa: COVER
+    radius: 4
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- button:
+    id: pwc_pasillo
+    x: 61
+    y: 223
+    width: 50
+    height: 22
+    bg_color: 0x262E3A
+    bg_opa: COVER
+    radius: 11
+    border_width: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    pressed:
+      bg_color: 0x3A4555
+    widgets:
+      - label:
+          id: pwl_pasillo
+          text: "100%"
+          align: CENTER
+          text_font: f_small
+          text_color: 0xFFFFFF
+    on_click:
+      - script.execute:
+          id: open_cover
+          i: 5
+- obj:
+    id: pwb_bano_blanco
+    x: 47
+    y: 450
+    width: 66
+    height: 8
+    bg_color: 0x4A5260
+    bg_opa: COVER
+    radius: 4
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- button:
+    id: pwc_bano_blanco
+    x: 50
+    y: 419
+    width: 60
+    height: 26
+    bg_color: 0x262E3A
+    bg_opa: COVER
+    radius: 13
+    border_width: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    pressed:
+      bg_color: 0x3A4555
+    widgets:
+      - label:
+          id: pwl_bano_blanco
+          text: "100%"
+          align: CENTER
+          text_font: f_small
+          text_color: 0xFFFFFF
+    on_click:
+      - script.execute:
+          id: open_cover
+          i: 6
+- obj:
+    id: pwb_dorm
+    x: 212
+    y: 450
+    width: 77
+    height: 8
+    bg_color: 0x4A5260
+    bg_opa: COVER
+    radius: 4
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- button:
+    id: pwc_dorm
+    x: 221
+    y: 419
+    width: 60
+    height: 26
+    bg_color: 0x262E3A
+    bg_opa: COVER
+    radius: 13
+    border_width: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    pressed:
+      bg_color: 0x3A4555
+    widgets:
+      - label:
+          id: pwl_dorm
+          text: "100%"
+          align: CENTER
+          text_font: f_small
+          text_color: 0xFFFFFF
+    on_click:
+      - script.execute:
+          id: open_cover
+          i: 4
+- obj:
+    id: pwb_despacho
+    x: 432
+    y: 450
+    width: 77
+    height: 8
+    bg_color: 0x4A5260
+    bg_opa: COVER
+    radius: 4
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- button:
+    id: pwc_despacho
+    x: 441
+    y: 419
+    width: 60
+    height: 26
+    bg_color: 0x262E3A
+    bg_opa: COVER
+    radius: 13
+    border_width: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    pressed:
+      bg_color: 0x3A4555
+    widgets:
+      - label:
+          id: pwl_despacho
+          text: "100%"
+          align: CENTER
+          text_font: f_small
+          text_color: 0xFFFFFF
+    on_click:
+      - script.execute:
+          id: open_cover
+          i: 3
+- obj:
+    id: pwb_cocina
+    x: 190
+    y: 10
+    width: 77
+    height: 8
+    bg_color: 0x4A5260
+    bg_opa: COVER
+    radius: 4
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- button:
+    id: pwc_cocina
+    x: 199
+    y: 23
+    width: 60
+    height: 26
+    bg_color: 0x262E3A
+    bg_opa: COVER
+    radius: 13
+    border_width: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    pressed:
+      bg_color: 0x3A4555
+    widgets:
+      - label:
+          id: pwl_cocina
+          text: "100%"
+          align: CENTER
+          text_font: f_small
+          text_color: 0xFFFFFF
+    on_click:
+      - script.execute:
+          id: open_cover
+          i: 2
+- obj:
+    id: pwb_sala
+    x: 410
+    y: 10
+    width: 77
+    height: 8
+    bg_color: 0x4A5260
+    bg_opa: COVER
+    radius: 4
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- button:
+    id: pwc_sala
+    x: 419
+    y: 23
+    width: 60
+    height: 26
+    bg_color: 0x262E3A
+    bg_opa: COVER
+    radius: 13
+    border_width: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    pressed:
+      bg_color: 0x3A4555
+    widgets:
+      - label:
+          id: pwl_sala
+          text: "100%"
+          align: CENTER
+          text_font: f_small
+          text_color: 0xFFFFFF
+    on_click:
+      - script.execute:
+          id: open_cover
+          i: 0
+- obj:
+    id: pwb_estor
+    x: 588
+    y: 30
+    width: 8
+    height: 154
+    bg_color: 0x4A5260
+    bg_opa: COVER
+    radius: 4
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- button:
+    id: pwc_estor
+    x: 523
+    y: 94
+    width: 60
+    height: 26
+    bg_color: 0x262E3A
+    bg_opa: COVER
+    radius: 13
+    border_width: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    pressed:
+      bg_color: 0x3A4555
+    widgets:
+      - label:
+          id: pwl_estor
+          text: "100%"
+          align: CENTER
+          text_font: f_small
+          text_color: 0xFFFFFF
+    on_click:
+      - script.execute:
+          id: open_cover
+          i: 1
+- obj:
+    x: 588
+    y: 322
+    width: 8
+    height: 77
+    bg_color: 0x4A5260
+    bg_opa: COVER
+    radius: 4
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    clickable: false
+- label:
+    text: "Baño"
+    x: 68
+    y: 340
+    text_font: f_small
+    text_color: 0xC9CED6
+- label:
+    text: "Dormitorio"
+    x: 221
+    y: 340
+    text_font: f_small
+    text_color: 0xC9CED6
+- label:
+    text: "Estudo"
+    x: 429
+    y: 340
+    text_font: f_small
+    text_color: 0xC9CED6
+- label:
+    text: "Pasillo"
+    x: 205
+    y: 225
+    text_font: f_small
+    text_color: 0xC9CED6
+- label:
+    text: "Cociña"
+    x: 187
+    y: 99
+    text_font: f_small
+    text_color: 0xC9CED6
+- label:
+    text: "Salón"
+    x: 467
+    y: 99
+    text_font: f_small
+    text_color: 0xC9CED6
+- label:
+    text: "Entrada"
+    x: 482
+    y: 225
+    text_font: f_small
+    text_color: 0xC9CED6

@@ -1,0 +1,20 @@
+# Tarjeta de luz: se pone ámbar cuando está encendida; al pulsar alterna en HA
+# vars: id, entity, name, icon, x, y
+button:
+  id: tile_${id}
+  styles: st_tile
+  x: ${x}
+  y: ${y}
+  width: 322
+  height: 180
+  checkable: true
+  checked:
+    bg_color: 0xF5B841
+    text_color: 0x1C1606
+  widgets:
+    - label: {text: "${icon}", align: TOP_LEFT, text_font: f_icon_l}
+    - label: {text: "${name}", align: BOTTOM_LEFT, text_font: f_title}
+  on_click:
+    - homeassistant.action:
+        action: light.toggle
+        data: {entity_id: "${entity}"}

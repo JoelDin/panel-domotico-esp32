@@ -1,0 +1,170 @@
+# Automatizaciones de HA (copia del /opt/homeassistant/config/automations.yaml de la Pi).
+# Textos en gallego, como el panel. "Fora da casa" se enciende desde el panel (página Automatizacións)
+# o desde HA: input_boolean.fora_da_casa (creado desde la interfaz de HA).
+#
+# Orientación de las ventanas (normal hacia fuera) en la casa de ejemplo: principal 180° (estor, hab. 1 y 2),
+# traseira 0° (pasillo, hab. principal), este 90° (salón, cociña, baño de arriba), oeste 270° (estudo,
+# dormitorio, baño). Cámbialas para tu casa (son las mismas que COVER_FACING en esphome/panel_helpers.h).
+
+# Persianas: cada 15 min cada una se reajusta si está fuera de su rango o, al chou, 1 de cada 4 veces.
+#   serán (sol < -1°, antes de las 00:00): 40–60 %, para que se vean las luces
+#   madrugada (sol < -1°, desde las 00:00): 20–40 %
+#   le da el sol (sol > 3°, delante de la fachada, nubes < 70 %): 5–20 %   ·   resto del día: 50–90 %
+#   pasos de 5 % y unos segundos al chou entre una y otra
+- id: fora_da_casa_persianas
+  alias: Fora da casa · persianas
+  description: Simula xente na casa movendo as persianas ao chou segundo lles dea o sol.
+  mode: single
+  triggers:
+    - trigger: time_pattern
+      minutes: /15
+    - trigger: state
+      entity_id: input_boolean.fora_da_casa
+      to: "on"
+  conditions:
+    - condition: state
+      entity_id: input_boolean.fora_da_casa
+      state: "on"
+  actions:
+    - variables:
+        elev: "{{ state_attr('sun.sun', 'elevation') | float(0) }}"
+        az: "{{ state_attr('sun.sun', 'azimuth') | float(0) }}"
+        clouds: "{{ state_attr('weather.forecast_casa', 'cloud_coverage') | float(0) }}"
+    - repeat:
+        for_each:
+          - {entity: cover.estor_ventanal, facing: 180}
+          - {entity: cover.persiana_habitacion_1, facing: 180}
+          - {entity: cover.persiana_habitacion_2, facing: 180}
+          - {entity: cover.persiana_despacho, facing: 270}
+          - {entity: cover.persiana_dormitorio, facing: 270}
+          - {entity: cover.persiana_pasillo, facing: 0}
+          - {entity: cover.persiana_habitacion_principal, facing: 0}
+          - {entity: cover.persiana_bano_arriba, facing: 90}
+          - {entity: cover.persiana_bano_blanco, facing: 270}
+          - {entity: cover.persiana_cocina, facing: 90}
+          - {entity: cover.persiana_sala, facing: 90}
+        sequence:
+          - variables:
+              pos: "{{ state_attr(repeat.item.entity, 'current_position') }}"
+              diff: "{{ ((az - repeat.item.facing + 540) % 360 - 180) | abs }}"
+              lims: >-
+                {{ ([40, 60] if now().hour >= 12 else [20, 40]) if elev < -1
+                   else ([5, 20] if elev > 3 and diff < 80 and clouds < 70 else [50, 90]) }}
+          - if:
+              - condition: template
+                value_template: "{{ states(repeat.item.entity) != 'unavailable' and pos is number }}"
+              - condition: template
+                value_template: "{{ pos < lims[0] or pos > lims[1] or (range(100) | random) < 25 }}"
+            then:
+              - delay:
+                  seconds: "{{ range(5, 41) | random }}"
+              - action: cover.set_cover_position
+                target:
+                  entity_id: "{{ repeat.item.entity }}"
+                data:
+                  position: "{{ (range(lims[0] // 5, lims[1] // 5 + 1) | random) * 5 }}"
+
+# Luces ao serán: desde que se pone el sol hasta las 00:00, cada 10 min cada luz se vuelve a sortear
+# (1 de cada 3 veces) con su probabilidad de quedar encendida.
+- id: fora_da_casa_luces_seran
+  alias: Fora da casa · luces ao serán
+  description: Acende e apaga as luces ao chou desde que escurece ata a medianoite.
+  mode: single
+  triggers:
+    - trigger: time_pattern
+      minutes: /10
+    - trigger: state
+      entity_id: input_boolean.fora_da_casa
+      to: "on"
+  conditions:
+    - condition: state
+      entity_id: input_boolean.fora_da_casa
+      state: "on"
+    - condition: template
+      value_template: "{{ state_attr('sun.sun', 'elevation') | float(0) < -1 and now().hour >= 12 }}"
+  actions:
+    - repeat:
+        for_each:
+          - {entity: light.luz_sala_cocina, p: 75}
+          - {entity: light.luz_pasillo_habitacion, p: 30}
+          - {entity: light.luz_mesa_despacho, p: 45}
+        sequence:
+          - if:
+              - condition: template
+                value_template: "{{ (range(100) | random) < 35 }}"
+            then:
+              - delay:
+                  seconds: "{{ range(0, 120) | random }}"
+              - action: "{{ 'light.turn_on' if (range(100) | random) < repeat.item.p else 'light.turn_off' }}"
+                target:
+                  entity_id: "{{ repeat.item.entity }}"
+
+# A medianoite apáganse as luces do serán
+- id: fora_da_casa_medianoite
+  alias: Fora da casa · medianoite
+  description: Apaga as luces ás 00:00.
+  mode: single
+  triggers:
+    - trigger: time
+      at: "00:00:00"
+  conditions:
+    - condition: state
+      entity_id: input_boolean.fora_da_casa
+      state: "on"
+  actions:
+    - action: light.turn_off
+      target:
+        entity_id: [light.luz_sala_cocina, light.luz_pasillo_habitacion, light.luz_mesa_despacho]
+
+# Madrugada (de 00:00 a que sale el sol): una vez por hora, en un minuto al chou, una luz al chou
+# se enciende entre 15 y 60 segundos
+- id: fora_da_casa_madrugada
+  alias: Fora da casa · madrugada
+  description: Unha vez por hora acende uns segundos unha luz ao chou.
+  mode: single
+  triggers:
+    - trigger: time_pattern
+      minutes: 0
+  conditions:
+    - condition: state
+      entity_id: input_boolean.fora_da_casa
+      state: "on"
+    - condition: template
+      value_template: "{{ state_attr('sun.sun', 'elevation') | float(0) < -1 and now().hour < 12 }}"
+  actions:
+    - delay:
+        minutes: "{{ range(0, 50) | random }}"
+    - variables:
+        light: "{{ ['light.luz_sala_cocina', 'light.luz_pasillo_habitacion', 'light.luz_mesa_despacho'] | random }}"
+    - action: light.turn_on
+      target:
+        entity_id: "{{ light }}"
+    - delay:
+        seconds: "{{ range(15, 61) | random }}"
+    - action: light.turn_off
+      target:
+        entity_id: "{{ light }}"
+
+# Aviso al móvil: consumo cerca de los 3 kW contratados (pueden saltar los plomos). Como mucho uno cada 10 min.
+- id: aviso_consumo_alto
+  alias: Aviso de consumo alto
+  description: Avisa no móbil se o consumo pasa de 2,7 kW durante 10 segundos.
+  mode: single
+  triggers:
+    - trigger: numeric_state
+      entity_id: sensor.consumo_casa_potencia
+      above: 2.7
+      for:
+        seconds: 10
+  actions:
+    - action: notify.mobile_app_o_meu_mobil
+      data:
+        title: Consumo moi alto
+        message: >-
+          A casa está a consumir {{ states('sensor.consumo_casa_potencia') | float(0) | round(1) }} kW
+          de 3 kW contratados: poden saltar os plomos. Apaga algún aparato.
+        data:
+          push:
+            interruption-level: time-sensitive
+    - delay:
+        minutes: 10

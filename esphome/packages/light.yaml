@@ -1,0 +1,17 @@
+# Una luz de HA → marca encendida su tarjeta (tile_<id>), su habitación/acceso en inicio (${room})
+# y sus salas y lámparas en el plano (panel::set_light)
+# vars: id, entity, room, idx (índice en panel::light_objs)
+binary_sensor:
+  - platform: homeassistant
+    id: bs_${id}
+    entity_id: ${entity}
+    on_state:
+      - lvgl.widget.update:
+          id: tile_${id}
+          state:
+            checked: !lambda "return x;"
+      - lvgl.widget.update:
+          id: ${room}
+          state:
+            checked: !lambda "return x;"
+      - lambda: "panel::set_light(${idx}, x);"

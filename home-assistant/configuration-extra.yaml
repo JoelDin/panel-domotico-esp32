@@ -1,0 +1,11 @@
+# Bloques añadidos a mano al final de /opt/homeassistant/config/configuration.yaml en la Pi.
+# Tras cambiarlo: comprobar la configuración y recargar
+# (Herramientas para desarrolladores → YAML → Comprobar configuración / Personalizaciones).
+
+# Ajustes de entidades
+homeassistant:
+  customize:
+    # Estor del ventanal: solo posición (se oculta el control de inclinación de lamas)
+    # 15 = abrir + cerrar + fijar posición + parar
+    cover.estor_ventanal:
+      supported_features: 15

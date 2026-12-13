@@ -1,0 +1,67 @@
+# Tarjeta de persiana (164x112, posición fija): nombre, posición y botonera subir / parar / bajar
+# La botonera es un único objeto LVGL (más rápido de dibujar que 3 botones con su etiqueta)
+# Tocar la tarjeta (fuera de la botonera) abre la página de detalle
+# vars: id, entity, name, x, y, idx
+obj:
+  styles: st_card
+  x: ${x}
+  y: ${y}
+  width: 164
+  height: 112
+  pad_all: 12
+  scrollable: false
+  pressed:
+    bg_color: 0x222A35
+  on_click:
+    - script.execute:
+        id: open_cover
+        i: ${idx}
+  widgets:
+    - label:
+        text: "${name}"
+        x: 0
+        y: 0
+        text_font: f_body
+        text_color: 0xFFFFFF
+    - label:
+        id: lbl_pos_${id}
+        text: "--"
+        x: 0
+        y: 24
+        text_font: f_body
+        text_color: 0x7CC8FF
+    - buttonmatrix:
+        align: BOTTOM_MID
+        width: 140
+        height: 40
+        bg_opa: TRANSP
+        border_width: 0
+        pad_all: 0
+        pad_column: 7
+        items:
+          text_font: f_icon_s
+          text_color: 0xF2F4F7
+          bg_color: 0x262E3A
+          bg_opa: COVER
+          radius: 8
+          border_width: 0
+          shadow_width: 0
+          pressed:
+            bg_color: 0x3A4555
+        rows:
+          - buttons:
+              - text: "\U000F0143"
+                on_press:
+                  - homeassistant.action:
+                      action: cover.open_cover
+                      data: {entity_id: "${entity}"}
+              - text: "\U000F04DB"
+                on_press:
+                  - homeassistant.action:
+                      action: cover.stop_cover
+                      data: {entity_id: "${entity}"}
+              - text: "\U000F0140"
+                on_press:
+                  - homeassistant.action:
+                      action: cover.close_cover
+                      data: {entity_id: "${entity}"}

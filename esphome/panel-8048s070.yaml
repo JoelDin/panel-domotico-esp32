@@ -1,0 +1,176 @@
+# Panel táctil 7" Sunton ESP32-8048S070C (ESP32-S3, 16 MB flash, 8 MB PSRAM octal)
+# Interfaz: inicio (habitaciones), luces, persianas, clima, cámaras, métricas, plano (pisos 1 y 2 y las
+# cuatro fachadas) y automatizacións
+substitutions:
+  name: panel-8048s070
+  friendly_name: Panel domótica
+  # Textos de la pantalla de reposo
+  home_name: "A MIÑA CASA"
+  signature: "PANEL ESP32"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  includes:
+    - panel_helpers.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          panel::install_timing();
+          panel::cover_pos[0] = id(cpos_sala); panel::cover_state[0] = id(cst_sala);
+          panel::cover_pos[1] = id(cpos_estor); panel::cover_state[1] = id(cst_estor);
+          panel::cover_pos[2] = id(cpos_cocina); panel::cover_state[2] = id(cst_cocina);
+          panel::cover_pos[3] = id(cpos_despacho); panel::cover_state[3] = id(cst_despacho);
+          panel::cover_pos[4] = id(cpos_dorm); panel::cover_state[4] = id(cst_dorm);
+          panel::cover_pos[5] = id(cpos_pasillo); panel::cover_state[5] = id(cst_pasillo);
+          panel::cover_pos[6] = id(cpos_bano_blanco); panel::cover_state[6] = id(cst_bano_blanco);
+          panel::cover_pos[7] = id(cpos_principal); panel::cover_state[7] = id(cst_principal);
+          panel::cover_pos[8] = id(cpos_hab1); panel::cover_state[8] = id(cst_hab1);
+          panel::cover_pos[9] = id(cpos_hab2); panel::cover_state[9] = id(cst_hab2);
+          panel::cover_pos[10] = id(cpos_bano_arriba); panel::cover_state[10] = id(cst_bano_arriba);
+      # Plano: enlazar sus elementos (generado) y los de la columna, y mostrar el piso 1
+      - script.execute: plan_register
+      - lambda: |-
+          panel::light_objs[3].push_back(panel::obj_of(id(pl_ext_btn)));
+          panel::sum_light_box = panel::obj_of(id(sum_light_box));
+          panel::sum_light_val = panel::obj_of(id(sum_light_val));
+          panel::sum_side_box = panel::obj_of(id(sum_side_box));
+          panel::sum_side_name = panel::obj_of(id(sum_side_name));
+          panel::sum_side_dir = panel::obj_of(id(sum_side_dir));
+          panel::sum_cover_box = panel::obj_of(id(sum_cover_box));
+          panel::sum_cover_val = panel::obj_of(id(sum_cover_val));
+          // Fachada: sus cuatro lados, los textos de ◀ ▶ y el gesto de deslizar
+          panel::fac_views[0] = panel::obj_of(id(plan_f0));
+          panel::fac_views[1] = panel::obj_of(id(plan_f1));
+          panel::fac_views[2] = panel::obj_of(id(plan_f2));
+          panel::fac_views[3] = panel::obj_of(id(plan_f3));
+          panel::fac_prev_lbl = panel::obj_of(id(fac_prev_lbl));
+          panel::fac_next_lbl = panel::obj_of(id(fac_next_lbl));
+          lv_obj_add_event_cb(panel::obj_of(id(plan_fac)), panel::fac_gesture_cb, LV_EVENT_GESTURE, nullptr);
+          // Detalle de persiana: ventana dibujada y tarjeta del sol
+          panel::cd_glass = panel::obj_of(id(cd_glass));
+          panel::cd_blind = panel::obj_of(id(cd_blind));
+          panel::sun_icon = panel::obj_of(id(cd_sun_icon));
+          panel::sun_title = panel::obj_of(id(cd_sun_title));
+          panel::sun_face = panel::obj_of(id(cd_sun_face));
+          panel::sun_pos = panel::obj_of(id(cd_sun_pos));
+          panel::sun_cloud = panel::obj_of(id(cd_sun_cloud));
+          panel::sun_next = panel::obj_of(id(cd_sun_next));
+          panel::fac_show(0);
+          for (int i = 0; i < panel::N_COVERS; i++) panel::cover_refresh(i);
+      - script.execute: {id: plan_go, v: 0}
+      - script.execute: au_phase
+      - script.execute: sleep_update
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  cpu_frequency: 240MHZ
+  framework:
+    type: esp-idf
+    advanced:
+      # Compilar optimizando velocidad (-O2) en vez de tamaño: el dibujo de LVGL es más rápido
+      compiler_optimization: PERF
+    sdkconfig_options:
+      # Caché de datos mayor y código/constantes en PSRAM: evita parpadeos del bus RGB con LVGL
+      CONFIG_ESP32S3_DATA_CACHE_64KB: y
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: y
+      CONFIG_SPIRAM_FETCH_INSTRUCTIONS: y
+      CONFIG_SPIRAM_RODATA: y
+      # Buffers de WiFi/LwIP en PSRAM: libera RAM interna para LVGL
+      CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP: y
+
+psram:
+  mode: octal
+  speed: 80MHZ
+
+logger:
+  # INFO: los mensajes DEBUG por serie en cada actualización restan CPU al dibujo
+  level: INFO
+  # El USB-C de la placa va por el CH340 a UART0 (no al USB-JTAG interno, cuyos pines 19/20 usa el táctil)
+  hardware_uart: UART0
+
+api:
+  encryption:
+    key: !secret api_key
+  # Acciones llamables desde HA (automatizaciones/pruebas): esphome.panel_8048s070_abrir_persiana
+  actions:
+    - action: abrir_persiana
+      variables:
+        indice: int
+      then:
+        - if:
+            condition:
+              lambda: "return indice >= 0 && indice < panel::N_COVERS;"
+            then:
+              - lvgl.widget.show: rail
+              - script.execute:
+                  id: open_cover
+                  i: !lambda "return indice;"
+
+ota:
+  - platform: esphome
+    # Cifrado con la misma clave de la API
+    encryption: {}
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  # Punto de acceso de emergencia si no conecta a la WiFi
+  ap:
+    ssid: Panel-Fallback
+    password: !secret ap_password
+
+captive_portal:
+
+# Página visible, controlable desde HA (automatizaciones, pruebas)
+select:
+  - platform: template
+    id: sel_page
+    name: Página
+    icon: mdi:page-layout-body
+    optimistic: true
+    options: [Inicio, Luces, Persianas, Clima, Cámaras, Métricas, Plano, Automatizacións, Reposo]
+    initial_option: Inicio
+    set_action:
+      - if:
+          condition:
+            lambda: 'return x == "Reposo";'
+          then:
+            - script.execute: go_sleep
+          else:
+            - lvgl.widget.show: rail
+            - lambda: |-
+                auto idx = id(sel_page).index_of(x);
+                if (idx.has_value()) panel::go(id(lvgl_main), panel::obj_of(id(nav)), *idx);
+
+packages:
+  display: !include packages/display.yaml
+  touch: !include packages/touch.yaml
+  fonts: !include packages/fonts.yaml
+  ha_data: !include packages/ha-data.yaml
+  logic: !include packages/panel-logic.yaml
+  ui: !include packages/lvgl-ui.yaml
+  dehumidifier: !include packages/dehumidifier.yaml
+  plano: !include packages/plano_gen.yaml
+
+  # Luces: tarjeta en "Luces" + habitación/chip en el plano
+  l_sala_cocina: !include {file: packages/light.yaml, vars: {idx: 0, id: sala_cocina, entity: light.luz_sala_cocina, room: room_cocina}}
+  l_pasillo_hab: !include {file: packages/light.yaml, vars: {idx: 1, id: pasillo_hab, entity: light.luz_pasillo_habitacion, room: room_pasillo}}
+  l_mesa_despacho: !include {file: packages/light.yaml, vars: {idx: 2, id: mesa_despacho, entity: light.luz_mesa_despacho, room: room_estudio}}
+  l_exterior: !include {file: packages/light.yaml, vars: {idx: 3, id: exterior, entity: light.luces_exterior, room: chip_exterior}}
+
+  # Persianas del piso 1 (también en el plano) y del piso 2
+  c_sala: !include {file: packages/cover_plan.yaml, vars: {id: sala, idx: 0, entity: cover.persiana_sala}}
+  c_estor: !include {file: packages/cover_plan.yaml, vars: {id: estor, idx: 1, entity: cover.estor_ventanal}}
+  c_cocina: !include {file: packages/cover_plan.yaml, vars: {id: cocina, idx: 2, entity: cover.persiana_cocina}}
+  c_despacho: !include {file: packages/cover_plan.yaml, vars: {id: despacho, idx: 3, entity: cover.persiana_despacho}}
+  c_dorm: !include {file: packages/cover_plan.yaml, vars: {id: dorm, idx: 4, entity: cover.persiana_dormitorio}}
+  c_pasillo: !include {file: packages/cover_plan.yaml, vars: {id: pasillo, idx: 5, entity: cover.persiana_pasillo}}
+  c_bano_blanco: !include {file: packages/cover_plan.yaml, vars: {id: bano_blanco, idx: 6, entity: cover.persiana_bano_blanco}}
+  c_principal: !include {file: packages/cover.yaml, vars: {id: principal, idx: 7, entity: cover.persiana_habitacion_principal}}
+  c_hab1: !include {file: packages/cover.yaml, vars: {id: hab1, idx: 8, entity: cover.persiana_habitacion_1}}
+  c_hab2: !include {file: packages/cover.yaml, vars: {id: hab2, idx: 9, entity: cover.persiana_habitacion_2}}
+  c_bano_arriba: !include {file: packages/cover.yaml, vars: {id: bano_arriba, idx: 10, entity: cover.persiana_bano_arriba}}

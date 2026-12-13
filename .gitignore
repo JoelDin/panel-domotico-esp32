@@ -1,0 +1,27 @@
+secrets.yaml
+.esphome/
+*.pyc
+__pycache__/
+.venv/
+.DS_Store
+
+# Capturas con IP pública de casa
+fotos_dispositivos/
+
+# Datos de ejecución de Home Assistant (tokens, local_key de Tuya, BD, logs)
+home-assistant/config/
+.storage/
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# Inventario con device_id / MAC / IP de la red de casa
+*.privado.*
+
+# Token de acceso de Home Assistant
+.ha-token
+
+# Credenciales locales (cámaras, calefacción)
+.camaras
+.calefaccion

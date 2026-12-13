@@ -1,0 +1,54 @@
+# Columna vertical de posiciones rápidas 100 / 75 / 25 / 0 % junto a la barra del detalle (panel::COVERS[cur_cover])
+# vars: x, y, action (cover.set_cover_position), field (position)
+buttonmatrix:
+  x: ${x}
+  y: ${y}
+  width: 72
+  height: 368
+  bg_opa: TRANSP
+  border_width: 0
+  pad_all: 0
+  pad_row: 10
+  items:
+    text_font: f_small
+    text_color: 0xF2F4F7
+    bg_color: 0x262E3A
+    bg_opa: COVER
+    radius: 14
+    border_width: 0
+    shadow_width: 0
+    pressed:
+      bg_color: 0x3A4555
+  rows:
+    - buttons:
+        - text: "100%"
+          on_press:
+            - homeassistant.action:
+                action: ${action}
+                data:
+                  entity_id: !lambda "return std::string(panel::COVERS[id(cur_cover)].entity);"
+                  ${field}: "100"
+    - buttons:
+        - text: "75%"
+          on_press:
+            - homeassistant.action:
+                action: ${action}
+                data:
+                  entity_id: !lambda "return std::string(panel::COVERS[id(cur_cover)].entity);"
+                  ${field}: "75"
+    - buttons:
+        - text: "25%"
+          on_press:
+            - homeassistant.action:
+                action: ${action}
+                data:
+                  entity_id: !lambda "return std::string(panel::COVERS[id(cur_cover)].entity);"
+                  ${field}: "25"
+    - buttons:
+        - text: "0%"
+          on_press:
+            - homeassistant.action:
+                action: ${action}
+                data:
+                  entity_id: !lambda "return std::string(panel::COVERS[id(cur_cover)].entity);"
+                  ${field}: "0"

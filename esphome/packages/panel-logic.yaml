@@ -1,0 +1,166 @@
+# Lógica de navegación: detalle de persiana (con la tarjeta del sol), pantalla de reposo, vistas del plano
+# y fase de la automatización "Fora da casa"
+globals:
+  # Persiana abierta en la página de detalle (índice en panel::COVERS; -1 = ninguna)
+  - id: cur_cover
+    type: int
+    initial_value: "-1"
+  # Página desde la que se abrió el detalle (para volver)
+  - id: prev_page
+    type: int
+    initial_value: "0"
+  # Humedad objetivo que se está eligiendo en la ventana del deshumidificador
+  - id: dh_edit
+    type: int
+    initial_value: "50"
+  # Coordenadas de la casa (secrets.yaml) para calcular el sol en cada ventana (panel::sun_card)
+  - id: home_lat
+    type: double
+    initial_value: !secret home_lat
+  - id: home_lon
+    type: double
+    initial_value: !secret home_lon
+  # Aviso de consumo alto: armado (se rearma al bajar de 2,4 kW)
+  - id: pw_armed
+    type: bool
+    initial_value: "true"
+
+image:
+  # Imagen de la pantalla de reposo (cámbiala por la que quieras: PNG con transparencia)
+  - file: images/casa.png
+    id: img_reposo
+    resize: 160x160
+    type: RGB565
+    transparency: alpha_channel
+
+script:
+  # Abre la página de detalle de la persiana i
+  - id: open_cover
+    parameters:
+      i: int
+    then:
+      - lambda: |-
+          if (id(lvgl_main)->get_current_page() != panel::P_COVER_DETAIL)
+            id(prev_page) = id(lvgl_main)->get_current_page();
+          id(cur_cover) = i;
+          panel::detail = i;
+          panel::detail_glass();
+          ESP_LOGI("panel", "Detalle: %s → %s (%s)", panel::COVERS[i].name, panel::state_text(i).c_str(),
+                   panel::pct_text(i).c_str());
+      - script.execute: cd_refresh
+      - lambda: "panel::go(id(lvgl_main), panel::obj_of(id(nav)), panel::P_COVER_DETAIL);"
+
+  # Vuelve a la página desde la que se abrió el detalle
+  - id: close_cover
+    then:
+      - lambda: |-
+          id(cur_cover) = -1;
+          panel::detail = -1;
+          panel::go(id(lvgl_main), panel::obj_of(id(nav)), id(prev_page));
+
+  # Rellena la página de detalle con el estado actual
+  - id: cd_refresh
+    then:
+      - if:
+          condition:
+            lambda: "return id(cur_cover) >= 0 && id(cur_cover) < panel::N_COVERS;"
+          then:
+            - lvgl.label.update:
+                id: cd_floor
+                text: !lambda "return std::string(panel::COVERS[id(cur_cover)].floor);"
+            - lvgl.label.update:
+                id: cd_name
+                text: !lambda "return std::string(panel::COVERS[id(cur_cover)].name);"
+            - lvgl.label.update:
+                id: cd_state
+                text: !lambda "return panel::state_text(id(cur_cover));"
+            - lvgl.label.update:
+                id: cd_pos
+                text: !lambda |-
+                  float p = panel::pos_of(id(cur_cover));
+                  if (std::isnan(p)) return std::string("Posición --");
+                  char b[24]; snprintf(b, sizeof(b), "Posición %.0f %%", p); return std::string(b);
+            - lvgl.slider.update:
+                id: cd_slider
+                value: !lambda |-
+                  float p = panel::pos_of(id(cur_cover));
+                  return std::isnan(p) ? 0 : (int) p;
+            - lambda: "panel::detail_blind(panel::pos_of(id(cur_cover)));"
+            - script.execute: cd_sun
+
+  # Tarjeta del sol del detalle (al abrirlo, cada minuto y cuando cambian las nubes)
+  - id: cd_sun
+    then:
+      - lambda: |-
+          panel::home_lat = id(home_lat);
+          panel::home_lon = id(home_lon);
+          const auto now = id(ha_time).now();
+          panel::sun_card(now.is_valid() ? now.timestamp : 0, id(wx_cloud).has_state() ? id(wx_cloud).state : NAN);
+
+  # Automatizacións: marca la fase de "Fora da casa" en la que estamos (día / serán / madrugada)
+  - id: au_phase
+    then:
+      - lambda: |-
+          const auto now = id(ha_time).now();
+          if (!now.is_valid()) return;
+          panel::home_lat = id(home_lat);
+          panel::home_lon = id(home_lon);
+          float az, el;
+          panel::sun_at(now.timestamp, az, el);
+          // Igual que en HA: noche con el sol por debajo de -1°; el serán acaba a las 00:00
+          const int phase = el > -1.0f ? 0 : (now.hour >= 12 ? 1 : 2);
+          lv_obj_t *cards[3] = {panel::obj_of(id(au_day)), panel::obj_of(id(au_eve)), panel::obj_of(id(au_night))};
+          lv_obj_t *tags[3] = {panel::obj_of(id(au_day_now)), panel::obj_of(id(au_eve_now)), panel::obj_of(id(au_night_now))};
+          for (int k = 0; k < 3; k++) {
+            if (k == phase) {
+              lv_obj_add_state(cards[k], LV_STATE_CHECKED);
+              lv_obj_remove_flag(tags[k], LV_OBJ_FLAG_HIDDEN);
+            } else {
+              lv_obj_remove_state(cards[k], LV_STATE_CHECKED);
+              lv_obj_add_flag(tags[k], LV_OBJ_FLAG_HIDDEN);
+            }
+          }
+
+  # Pantalla de reposo: oculta la barra lateral y muestra reloj + imagen
+  - id: go_sleep
+    then:
+      - if:
+          condition:
+            lambda: "return id(lvgl_main)->get_current_page() != panel::P_SLEEP;"
+          then:
+            - lambda: "id(cur_cover) = -1; panel::detail = -1;"
+            - script.execute: sleep_update
+            - lvgl.widget.hide: rail
+            - lambda: "panel::go(id(lvgl_main), panel::obj_of(id(nav)), panel::P_SLEEP);"
+
+  # Sale del reposo a la pantalla de inicio
+  - id: wake
+    then:
+      - lvgl.widget.show: rail
+      - lambda: "panel::go(id(lvgl_main), panel::obj_of(id(nav)), panel::P_HOME);"
+
+  # Reloj, fecha y saludo (reposo e inicio)
+  - id: sleep_update
+    then:
+      - lvgl.label.update:
+          id: sl_clock
+          text: !lambda 'return id(ha_time).now().is_valid() ? id(ha_time).now().strftime("%H:%M") : std::string("--:--");'
+      - lvgl.label.update:
+          id: sl_date
+          text: !lambda "return panel::date_text(id(ha_time).now());"
+      - lvgl.label.update:
+          id: lbl_greet
+          text: !lambda "return panel::greeting(id(ha_time).now());"
+      - lvgl.label.update:
+          id: lbl_date
+          text: !lambda "return panel::date_text(id(ha_time).now());"
+
+  # Vista del plano: 0 piso 1, 1 piso 2, 2 fachada (marca su botón y actualiza el resumen)
+  - id: plan_go
+    parameters:
+      v: int
+    then:
+      - lambda: |-
+          lv_obj_t *const views[3] = {panel::obj_of(id(plan_p1)), panel::obj_of(id(plan_p2)), panel::obj_of(id(plan_fac))};
+          panel::plan_show(v, views);
+          lv_buttonmatrix_set_button_ctrl(panel::obj_of(id(plan_tabs)), v, LV_BUTTONMATRIX_CTRL_CHECKED);

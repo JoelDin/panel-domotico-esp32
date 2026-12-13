@@ -1,0 +1,28 @@
+# Pantalla RGB 800x480 (EK9716). Pines y tiempos: modelo ESP32-8048S070 de mipi_rgb (esphome/components/mipi_rgb/models/sunton.py)
+display:
+  - platform: mipi_rgb
+    model: ESP32-8048S070
+    id: my_display
+    # El modelo trae 12.5 MHz y porches de 210/22 → solo ~22 Hz de refresco (parpadeo visible).
+    # Con 16 MHz y porches dentro del rango del EK9716 (HFP 16–354, VFP 7–147) → ~35 Hz.
+    pclk_frequency: 16MHz
+    hsync_front_porch: 40
+    vsync_front_porch: 12
+    # LVGL se encarga del refresco
+    update_interval: never
+    auto_clear_enabled: false
+
+# Retroiluminación (TFT_BL) en GPIO2. PWM a 20 kHz: sin parpadeo visible si se regula desde HA
+output:
+  - platform: ledc
+    pin: GPIO2
+    id: backlight_pwm
+    frequency: 20000Hz
+
+light:
+  - platform: monochromatic
+    output: backlight_pwm
+    id: backlight
+    name: Retroiluminación
+    restore_mode: ALWAYS_ON
+    default_transition_length: 0s

@@ -1,0 +1,13 @@
+# Táctil capacitivo GT911 por I2C (SDA 19, SCL 20). Reset en GPIO38.
+# INT no conectado de fábrica: funciona por sondeo. Mod opcional: puente en R17 → INT a GPIO18.
+i2c:
+  sda: GPIO19
+  scl: GPIO20
+  frequency: 400kHz
+  scan: false
+
+touchscreen:
+  - platform: gt911
+    id: my_touch
+    display: my_display
+    reset_pin: GPIO38
