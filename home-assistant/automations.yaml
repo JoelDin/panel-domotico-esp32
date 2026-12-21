@@ -149,9 +149,12 @@
         entity_id: "{{ light }}"
 
 # Consumo en directo: el medidor (Tongou, Tuya Local) solo manda la potencia cada 10 min salvo que se le pida
-# «Live updates» (lo que hace la app de Tuya al abrirla); entonces la manda cada 10 s durante un rato. Cada
-# minuto se mira si llegó algún valor en los últimos 30 s (last_reported, que cambia aunque el valor se repita)
-# y, si no, se vuelve a pedir. Así el panel y el aviso de consumo alto van al día sin saber cuánto dura el modo.
+# «Live updates» (lo que hace la app de Tuya al abrirla); entonces la manda cada 10 s durante unos 10 min. Cada
+# minuto se mira si cambió la potencia o la tensión en los últimos 45 s y, si no, se vuelve a pedir. Se mira
+# last_updated (cambia con el valor): last_reported no vale, porque Tuya Local sigue consultando el medidor y
+# reescribe el último valor aunque esté congelado. En directo, potencia (al vatio) y tensión (a 0,1 V) cambian
+# casi cada 10 s; si un día coinciden 45 s seguidos, solo se pide una vez de más. Además se vuelve a pedir a
+# los 8 min de la última vez (el estado del botón es la hora en que se pulsó), antes de que se corte.
 - id: consumo_en_directo
   alias: Consumo en directo
   description: Mantén o medidor de consumo mandando a potencia cada 10 s (botón Live updates).
@@ -168,8 +171,11 @@
            and states('button.consumo_casa_live_updates') != 'unavailable' }}
     - condition: template
       value_template: >-
-        {% set s = states.sensor.consumo_casa_potencia %}
-        {{ s is none or (now() - s.last_reported).total_seconds() > 30 }}
+        {% set p = states.sensor.consumo_casa_potencia %}
+        {% set v = states.sensor.consumo_casa_tension %}
+        {% set pulsado = as_datetime(states('button.consumo_casa_live_updates')) %}
+        {{ p is none or v is none or (now() - [p.last_updated, v.last_updated] | max).total_seconds() > 45
+           or pulsado is none or (now() - pulsado).total_seconds() > 480 }}
   actions:
     - action: button.press
       target:

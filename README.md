@@ -84,8 +84,9 @@ Assistant.
     segundos.
 - **Aviso de consumo alto**: notificación al móvil si el consumo pasa del límite de aviso durante 10 s.
 - **Consumo en directo**: muchos medidores Tuya solo mandan la potencia cada 10 min, salvo que se les pida
-  *Live updates* (lo que hace la app de Tuya al abrirla). Cada minuto se mira si llegó algún valor en los
-  últimos 30 s y, si no, se vuelve a pulsar ese botón: así el panel y el aviso van al día (un valor cada 10 s).
+  *Live updates* (lo que hace la app de Tuya al abrirla), que dura unos 10 min. Cada minuto se mira si la
+  potencia o la tensión cambiaron en los últimos 45 s y, si no, se vuelve a pulsar ese botón; también a los 8 min
+  de la última pulsación, antes de que se corte. Así el panel y el aviso van al día (un valor cada 10 s).
 - **Deshumidificador**: aviso de depósito lleno (con recordatorios) y de avería.
 
 ### Vigilante de IP de Tuya (`home-assistant/tuya-ip-watch/`)
