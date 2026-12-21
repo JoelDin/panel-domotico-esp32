@@ -8,6 +8,9 @@ Uso:  python3 tools/comprobar.py      (sale con código 1 si encuentra algún pr
 - Aparatos (devices.yaml): índices de luces y persianas únicos y seguidos (0, 1, 2…), y cada persiana con su
   entidad y nombre.
 - Substitutions: todo $nombre que se usa en el YAML está definido (palette.yaml, devices.yaml o el principal).
+- Automatizaciones de HA (home-assistant/automations.yaml): la lista de persianas de «Fora da casa» coincide
+  con devices.yaml (si no, ejecutar tools/gen_automatizaciones.py) y toda luz o persiana que se nombra está
+  declarada en devices.yaml (así un cambio de entidad no deja una automatización fallando sin avisar).
 """
 import re
 import sys
@@ -16,6 +19,7 @@ from pathlib import Path
 ESP = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import aparatos  # noqa: E402
+import gen_automatizaciones  # noqa: E402
 import paleta  # noqa: E402
 
 HEX = re.compile(r"0x[0-9A-Fa-f]{6}\b")
@@ -99,8 +103,27 @@ for f in yaml_files():
             if m.group(1) not in defined and m.group(1) not in local:
                 errors.append(f"{rel(f)}:{n}: ${m.group(1)} no está definida")
 
+# ── Automatizaciones de HA ──
+auto = gen_automatizaciones.AUTOMATIONS
+if auto.exists():
+    text = auto.read_text()
+    want = gen_automatizaciones.generated(text)
+    if want is None:
+        errors.append("automations.yaml: falta el bloque XERADO de las persianas de «Fora da casa»")
+    elif want != text:
+        errors.append("automations.yaml: la lista de persianas no coincide con devices.yaml "
+                      "(ejecuta tools/gen_automatizaciones.py y cópialo a la Pi)")
+    known = {v["entity"] for _, f, v in pkgs}
+    for n, line in enumerate(text.splitlines(), 1):
+        for ent in re.findall(r"\b(?:light|cover)\.\w+", code(line)):
+            if ent.split(".")[1] in ("turn_on", "turn_off", "toggle", "set_cover_position", "open_cover",
+                                     "close_cover", "stop_cover"):
+                continue
+            if ent not in known:
+                errors.append(f"automations.yaml:{n}: {ent} no está en devices.yaml")
+
 if errors:
     print("\n".join(errors))
     print(f"\n{len(errors)} problema(s)")
     sys.exit(1)
-print("OK: paleta, aparatos y substitutions en orden")
+print("OK: paleta, aparatos, substitutions y automatizaciones en orden")

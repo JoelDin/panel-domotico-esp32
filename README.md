@@ -83,6 +83,9 @@ Assistant.
   - Luces: al anochecer se encienden y apagan al azar; de madrugada, de vez en cuando, una se enciende unos
     segundos.
 - **Aviso de consumo alto**: notificación al móvil si el consumo pasa del límite de aviso durante 10 s.
+- **Consumo en directo**: muchos medidores Tuya solo mandan la potencia cada 10 min, salvo que se les pida
+  *Live updates* (lo que hace la app de Tuya al abrirla). Cada minuto se mira si llegó algún valor en los
+  últimos 30 s y, si no, se vuelve a pulsar ese botón: así el panel y el aviso van al día (un valor cada 10 s).
 - **Deshumidificador**: aviso de depósito lleno (con recordatorios) y de avería.
 
 ### Vigilante de IP de Tuya (`home-assistant/tuya-ip-watch/`)
@@ -244,8 +247,12 @@ realice acciones de Home Assistant*: sin eso, los botones no hacen nada.
 
 1. Crea en HA un ayudante de tipo interruptor llamado `fora_da_casa` (Ajustes → Dispositivos y servicios →
    Ayudantes).
-2. En `home-assistant/automations.yaml`, cambia las entidades de luces y persianas por las tuyas, y la
-   orientación (`facing`) de cada persiana por la misma que pusiste en `devices.yaml`.
+2. En `home-assistant/automations.yaml`, cambia las entidades de las luces por las tuyas. La lista de
+   persianas de *Fora da casa* no se toca a mano: la escribe `python3 esphome/tools/gen_automatizaciones.py`
+   desde `devices.yaml` (entidad y orientación de cada una).
+   `tools/comprobar.py` avisa si no coincide o si una automatización usa una luz o persiana que no está en
+   `devices.yaml`. Si tu medidor de consumo no tiene botón *Live updates*, borra la automatización
+   `consumo_en_directo`.
 3. Cambia `notify.mobile_app_o_meu_mobil` por el servicio de notificación de tu móvil (aparece al instalar la app
    de Home Assistant). El umbral del aviso de consumo es `input_number.consumo_aviso` (paso 6).
 4. Copia el contenido al `automations.yaml` de HA y recarga las automatizaciones.
@@ -323,7 +330,8 @@ esphome/
 ├── secrets.yaml.example    plantilla de secrets.yaml
 ├── images/                 imagen de la pantalla de reposo (casa.png) y halos de las luces exteriores (plano/, generados)
 ├── tools/gen_plano.py      genera el plano (plantas y fachadas) a partir de las medidas de la casa
-├── tools/comprobar.py      revisa aparatos, paleta y substitutions antes de compilar
+├── tools/comprobar.py      revisa aparatos, paleta, substitutions y automatizaciones antes de compilar
+├── tools/gen_automatizaciones.py   escribe en automations.yaml la lista de persianas desde devices.yaml
 ├── tools/paleta.py, aparatos.py   leen palette.yaml y devices.yaml (para gen_plano.py y el panel web)
 └── packages/
     ├── display.yaml        pantalla RGB y retroiluminación

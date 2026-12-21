@@ -4,7 +4,8 @@
 #
 # Orientación de las ventanas (normal hacia fuera) en la casa de ejemplo: principal 180° (estor, hab. 1 y 2),
 # traseira 0° (pasillo, hab. principal), este 90° (salón, cociña, baño de arriba), oeste 270° (estudo,
-# dormitorio, baño). Cámbialas para tu casa (son las mismas que «facing» en esphome/devices.yaml).
+# dormitorio, baño). La lista de persianas con su orientación sale de esphome/devices.yaml
+# (python3 esphome/tools/gen_automatizaciones.py): cámbialas allí.
 
 # Persianas: cada 15 min cada una se reajusta si está fuera de su rango o, al chou, 1 de cada 4 veces.
 #   serán (sol < -1°, antes de las 00:00): 40–60 %, para que se vean las luces
@@ -32,17 +33,19 @@
         clouds: "{{ state_attr('weather.forecast_casa', 'cloud_coverage') | float(0) }}"
     - repeat:
         for_each:
+          # >>> XERADO por esphome/tools/gen_automatizaciones.py desde devices.yaml: non editar a man
+          - {entity: cover.persiana_sala, facing: 90}
           - {entity: cover.estor_ventanal, facing: 180}
-          - {entity: cover.persiana_habitacion_1, facing: 180}
-          - {entity: cover.persiana_habitacion_2, facing: 180}
+          - {entity: cover.persiana_cocina, facing: 90}
           - {entity: cover.persiana_despacho, facing: 270}
           - {entity: cover.persiana_dormitorio, facing: 270}
           - {entity: cover.persiana_pasillo, facing: 0}
-          - {entity: cover.persiana_habitacion_principal, facing: 0}
-          - {entity: cover.persiana_bano_arriba, facing: 90}
           - {entity: cover.persiana_bano_blanco, facing: 270}
-          - {entity: cover.persiana_cocina, facing: 90}
-          - {entity: cover.persiana_sala, facing: 90}
+          - {entity: cover.persiana_habitacion_principal, facing: 0}
+          - {entity: cover.persiana_habitacion_1, facing: 180}
+          - {entity: cover.persiana_habitacion_2, facing: 180}
+          - {entity: cover.persiana_bano_arriba, facing: 90}
+          # <<< XERADO
         sequence:
           - variables:
               pos: "{{ state_attr(repeat.item.entity, 'current_position') }}"
@@ -144,6 +147,33 @@
     - action: light.turn_off
       target:
         entity_id: "{{ light }}"
+
+# Consumo en directo: el medidor (Tongou, Tuya Local) solo manda la potencia cada 10 min salvo que se le pida
+# «Live updates» (lo que hace la app de Tuya al abrirla); entonces la manda cada 10 s durante un rato. Cada
+# minuto se mira si llegó algún valor en los últimos 30 s (last_reported, que cambia aunque el valor se repita)
+# y, si no, se vuelve a pedir. Así el panel y el aviso de consumo alto van al día sin saber cuánto dura el modo.
+- id: consumo_en_directo
+  alias: Consumo en directo
+  description: Mantén o medidor de consumo mandando a potencia cada 10 s (botón Live updates).
+  mode: single
+  triggers:
+    - trigger: time_pattern
+      minutes: "/1"
+    - trigger: homeassistant
+      event: start
+  conditions:
+    - condition: template
+      value_template: >-
+        {{ states.button.consumo_casa_live_updates is not none
+           and states('button.consumo_casa_live_updates') != 'unavailable' }}
+    - condition: template
+      value_template: >-
+        {% set s = states.sensor.consumo_casa_potencia %}
+        {{ s is none or (now() - s.last_reported).total_seconds() > 30 }}
+  actions:
+    - action: button.press
+      target:
+        entity_id: button.consumo_casa_live_updates
 
 # Aviso al móvil: consumo cerca del máximo de la casa (pueden saltar los plomos). Como mucho uno cada 10 min.
 # Los límites están en home-assistant/packages/consumo.yaml (input_number.consumo_maximo / consumo_aviso).
