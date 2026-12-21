@@ -1,5 +1,5 @@
 # Persiana de HA: posición + estado → su tarjeta (lbl_pos_<id>) y, si está abierta, la página de detalle
-# vars: id, entity, idx (posición en panel::COVERS)
+# vars (devices.yaml): id, idx, entity, name, floor, facing, light, light2
 sensor:
   - platform: homeassistant
     id: cpos_${id}
@@ -29,3 +29,10 @@ text_sensor:
             lambda: "return id(cur_cover) == ${idx};"
           then:
             - script.execute: cd_refresh
+# Registro en panel::COVERS (antes de que arranque nada: los globals se crean primero)
+globals:
+  - id: cv_reg_${id}
+    type: bool
+    initial_value: >-
+      panel::cover_register(${idx}, {"${entity}", "${name}", "${floor}", ${facing}, ${light}, ${light2}},
+      cpos_${id}, cst_${id})

@@ -1,5 +1,7 @@
 # GENERADO por tools/gen_plano.py — no editar a mano
-# Enlaza cada luz y persiana con sus elementos del plano (los actualiza panel_helpers.h)
+# Enlaza cada luz y persiana con sus elementos del plano (los actualiza panel_helpers.h) y apunta
+# qué persianas hay en cada vista (panel::view_covers: 0 piso 1, 1 piso 2, 2–5 fachadas) y el nombre
+# y la orientación de cada fachada (panel::FAC_NAME, FAC_DIR, FAC_SHORT)
 script:
   - id: plan_register
     then:
@@ -18,39 +20,101 @@ script:
           panel::light_objs[0].push_back(panel::obj_of(id(pld1_5)));
           panel::light_objs[0].push_back(panel::obj_of(id(pld1_6)));
           panel::light_objs[0].push_back(panel::obj_of(id(plf_0_1)));
+          panel::light_objs[3].push_back(panel::obj_of(id(plg_0_1)));
           panel::light_objs[3].push_back(panel::obj_of(id(plx_0_1)));
+          panel::light_objs[3].push_back(panel::obj_of(id(plg_1_1)));
           panel::light_objs[3].push_back(panel::obj_of(id(plx_1_1)));
+          panel::view_covers[0].push_back(5);
           panel::cover_views[5].push_back({panel::obj_of(id(pwc_pasillo)), panel::obj_of(id(pwl_pasillo)), panel::obj_of(id(pwb_pasillo)), nullptr, 0, ""});
+          panel::view_covers[0].push_back(6);
           panel::cover_views[6].push_back({panel::obj_of(id(pwc_bano_blanco)), panel::obj_of(id(pwl_bano_blanco)), panel::obj_of(id(pwb_bano_blanco)), nullptr, 0, ""});
+          panel::view_covers[0].push_back(4);
           panel::cover_views[4].push_back({panel::obj_of(id(pwc_dorm)), panel::obj_of(id(pwl_dorm)), panel::obj_of(id(pwb_dorm)), nullptr, 0, ""});
+          panel::view_covers[0].push_back(3);
           panel::cover_views[3].push_back({panel::obj_of(id(pwc_despacho)), panel::obj_of(id(pwl_despacho)), panel::obj_of(id(pwb_despacho)), nullptr, 0, ""});
+          panel::view_covers[0].push_back(2);
           panel::cover_views[2].push_back({panel::obj_of(id(pwc_cocina)), panel::obj_of(id(pwl_cocina)), panel::obj_of(id(pwb_cocina)), nullptr, 0, ""});
+          panel::view_covers[0].push_back(0);
           panel::cover_views[0].push_back({panel::obj_of(id(pwc_sala)), panel::obj_of(id(pwl_sala)), panel::obj_of(id(pwb_sala)), nullptr, 0, ""});
+          panel::view_covers[0].push_back(1);
           panel::cover_views[1].push_back({panel::obj_of(id(pwc_estor)), panel::obj_of(id(pwl_estor)), panel::obj_of(id(pwb_estor)), nullptr, 0, ""});
+          panel::light_objs[3].push_back(panel::obj_of(id(plg_0_2)));
           panel::light_objs[3].push_back(panel::obj_of(id(plx_0_2)));
+          panel::light_objs[3].push_back(panel::obj_of(id(plg_1_2)));
           panel::light_objs[3].push_back(panel::obj_of(id(plx_1_2)));
+          panel::view_covers[1].push_back(7);
           panel::cover_views[7].push_back({panel::obj_of(id(pwc_principal)), panel::obj_of(id(pwl_principal)), panel::obj_of(id(pwb_principal)), nullptr, 0, ""});
+          panel::view_covers[1].push_back(10);
           panel::cover_views[10].push_back({panel::obj_of(id(pwc_bano_arriba)), panel::obj_of(id(pwl_bano_arriba)), panel::obj_of(id(pwb_bano_arriba)), nullptr, 0, ""});
+          panel::view_covers[1].push_back(8);
           panel::cover_views[8].push_back({panel::obj_of(id(pwc_hab1)), panel::obj_of(id(pwl_hab1)), panel::obj_of(id(pwb_hab1)), nullptr, 0, ""});
+          panel::view_covers[1].push_back(9);
           panel::cover_views[9].push_back({panel::obj_of(id(pwc_hab2)), panel::obj_of(id(pwl_hab2)), panel::obj_of(id(pwb_hab2)), nullptr, 0, ""});
+          panel::FAC_NAME[0] = "Principal"; panel::FAC_DIR[0] = "sur"; panel::FAC_SHORT[0] = "Sur";
           panel::light_objs[2].push_back(panel::obj_of(id(pfg_0_0)));
           panel::light_objs[0].push_back(panel::obj_of(id(pfg_0_1)));
+          panel::view_covers[2].push_back(1);
           panel::cover_views[1].push_back({panel::obj_of(id(pfc_estor)), panel::obj_of(id(pfl_estor)), nullptr, panel::obj_of(id(pfb_estor)), 79, "Ventanal · "});
+          panel::view_covers[2].push_back(8);
           panel::cover_views[8].push_back({panel::obj_of(id(pfc_hab1)), panel::obj_of(id(pfl_hab1)), nullptr, panel::obj_of(id(pfb_hab1)), 67, "Hab. 1 · "});
+          panel::view_covers[2].push_back(9);
           panel::cover_views[9].push_back({panel::obj_of(id(pfc_hab2)), panel::obj_of(id(pfl_hab2)), nullptr, panel::obj_of(id(pfb_hab2)), 67, "Hab. 2 · "});
-          panel::light_objs[0].push_back(panel::obj_of(id(pfg_1_0)));
-          panel::light_objs[0].push_back(panel::obj_of(id(pfg_1_1)));
+          panel::FAC_NAME[1] = "Lateral"; panel::FAC_DIR[1] = "leste"; panel::FAC_SHORT[1] = "Leste";
           panel::light_objs[3].push_back(panel::obj_of(id(pfh_1_0)));
           panel::light_objs[3].push_back(panel::obj_of(id(pfx_1_0)));
+          panel::light_objs[0].push_back(panel::obj_of(id(pfg_1_0)));
+          panel::light_objs[0].push_back(panel::obj_of(id(pfg_1_1)));
+          panel::view_covers[3].push_back(0);
           panel::cover_views[0].push_back({panel::obj_of(id(pfc_sala)), panel::obj_of(id(pfl_sala)), nullptr, panel::obj_of(id(pfb_sala)), 52, "Salón · "});
+          panel::view_covers[3].push_back(2);
           panel::cover_views[2].push_back({panel::obj_of(id(pfc_cocina)), panel::obj_of(id(pfl_cocina)), nullptr, panel::obj_of(id(pfb_cocina)), 52, "Cociña · "});
+          panel::view_covers[3].push_back(10);
           panel::cover_views[10].push_back({panel::obj_of(id(pfc_bano_arriba)), panel::obj_of(id(pfl_bano_arriba)), nullptr, panel::obj_of(id(pfb_bano_arriba)), 47, "Baño · "});
+          panel::FAC_NAME[2] = "Traseira"; panel::FAC_DIR[2] = "norte"; panel::FAC_SHORT[2] = "Norte";
           panel::light_objs[1].push_back(panel::obj_of(id(pfg_2_0)));
+          panel::view_covers[4].push_back(5);
           panel::cover_views[5].push_back({panel::obj_of(id(pfc_pasillo)), panel::obj_of(id(pfl_pasillo)), nullptr, panel::obj_of(id(pfb_pasillo)), 61, "Pasillo · "});
+          panel::view_covers[4].push_back(7);
           panel::cover_views[7].push_back({panel::obj_of(id(pfc_principal)), panel::obj_of(id(pfl_principal)), nullptr, panel::obj_of(id(pfb_principal)), 67, "Principal · "});
-          panel::light_objs[2].push_back(panel::obj_of(id(pfg_3_2)));
+          panel::FAC_NAME[3] = "Lateral"; panel::FAC_DIR[3] = "oeste"; panel::FAC_SHORT[3] = "Oeste";
           panel::light_objs[3].push_back(panel::obj_of(id(pfh_3_0)));
           panel::light_objs[3].push_back(panel::obj_of(id(pfx_3_0)));
+          panel::light_objs[2].push_back(panel::obj_of(id(pfg_3_2)));
+          panel::view_covers[5].push_back(6);
           panel::cover_views[6].push_back({panel::obj_of(id(pfc_bano_blanco)), panel::obj_of(id(pfl_bano_blanco)), nullptr, panel::obj_of(id(pfb_bano_blanco)), 42, "Baño · "});
+          panel::view_covers[5].push_back(4);
           panel::cover_views[4].push_back({panel::obj_of(id(pfc_dorm)), panel::obj_of(id(pfl_dorm)), nullptr, panel::obj_of(id(pfb_dorm)), 52, "Dormitorio · "});
+          panel::view_covers[5].push_back(3);
           panel::cover_views[3].push_back({panel::obj_of(id(pfc_despacho)), panel::obj_of(id(pfl_despacho)), nullptr, panel::obj_of(id(pfb_despacho)), 52, "Estudo · "});
+# Luz proxectada polos apliques (imaxes xeradas en images/plano/)
+image:
+  - platform: file
+    file: images/plano/plg_0_1.png
+    id: gimg_plg_0_1
+    type: RGB565
+    transparency: alpha_channel
+  - platform: file
+    file: images/plano/plg_1_1.png
+    id: gimg_plg_1_1
+    type: RGB565
+    transparency: alpha_channel
+  - platform: file
+    file: images/plano/plg_0_2.png
+    id: gimg_plg_0_2
+    type: RGB565
+    transparency: alpha_channel
+  - platform: file
+    file: images/plano/plg_1_2.png
+    id: gimg_plg_1_2
+    type: RGB565
+    transparency: alpha_channel
+  - platform: file
+    file: images/plano/pfh_1_0.png
+    id: gimg_pfh_1_0
+    type: RGB565
+    transparency: alpha_channel
+  - platform: file
+    file: images/plano/pfh_3_0.png
+    id: gimg_pfh_3_0
+    type: RGB565
+    transparency: alpha_channel

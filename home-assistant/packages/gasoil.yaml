@@ -1,0 +1,301 @@
+# Depósito de gasoil da calefacción (medidor Tuya "Tank A Level", entrada TANQUE GASOIL).
+# Copiar a /opt/homeassistant/config/packages/gasoil.yaml (configuration.yaml carga packages/).
+#
+# O medidor dá a altura do gasoil (sensor.tanque_gasoil_depth, en m, de cm en cm) e un nivel en %
+# que é só esa altura entre a altura de "cheo" configurada no medidor (1,35 m), redondeado ao 1 %.
+# As dúas lecturas teñen saltos falsos cara arriba (eco a 1,35 m / 100 %), así que se usan filtradas:
+# sensor.gasoil_altura e sensor.gasoil_nivel. Todo se calcula coa altura, que é máis fina (1 cm):
+#   - litros que quedan = altura (cm) × litros por cm (input_number.gasoil_litros_por_cm)
+#   - contador de litros consumidos: só suma cando a altura baixa; as subidas pequenas
+#     (ruído do sensor) ignóranse e unha subida de máis de 8 cm (~65 L) cóntase como recheo, sen sumar.
+#   - consumo de hoxe e desta semana (utility_meter; o anterior no atributo last_period)
+#   - media semanal (últimas 4 semanas, ou desde o último recheo mentres non as hai) e días que quedan
+# Calibrado co recheo do 4/11/2026: 845 L subiron de 0,26 m a 1,29 m → 845 / 103 cm = 8,2 L/cm.
+#   - avisos ao móbil: nivel por debaixo do 10, 5 e 1 %, recheo e medidor sen datos
+
+input_number:
+  gasoil_capacidade:
+    name: Capacidade do depósito de gasoil
+    icon: mdi:barrel
+    min: 100
+    max: 10000
+    step: 50
+    unit_of_measurement: L
+    mode: box
+  # Litros que hai en cada cm de altura = litros dun recheo / cm que subiu (8,2 co do 4/11/2026).
+  gasoil_litros_por_cm:
+    name: Gasoil litros por cm
+    icon: mdi:ruler
+    min: 1
+    max: 50
+    step: 0.01
+    unit_of_measurement: L/cm
+    mode: box
+
+template:
+  - sensor:
+      # Altura que dá o medidor, sen as lecturas sen sentido: 0 m ou case (mentres se quita para encher)
+      # e o eco falso de 1,34-1,35 m (o teito do depósito; cheo de verdade quedou en 1,29 m).
+      # Con unha lectura así mantense o último valor bo (se pasase a "non dispoñible", o filtrado
+      # tamén o faría e o panel pintaría o depósito baleiro un instante).
+      - name: Gasoil altura medida
+        unique_id: gasoil_altura_medida
+        icon: mdi:ruler
+        unit_of_measurement: m
+        availability: >
+          {{ 0.03 < states('sensor.tanque_gasoil_depth') | float(0) < 1.33 or is_number(this.state) }}
+        state: >
+          {% set d = states('sensor.tanque_gasoil_depth') | float(0) %}
+          {{ d if 0.03 < d < 1.33 else this.state }}
+
+      # O mesmo para o nivel en %: sen os 0 de cando se quita o medidor (non deben dar avisos de baleiro)
+      # nin o 99-100 % do eco falso (cheo de verdade son 1,29 / 1,35 = 96 %)
+      - name: Gasoil nivel medido
+        unique_id: gasoil_nivel_medido
+        icon: mdi:gauge
+        unit_of_measurement: "%"
+        availability: >
+          {{ (0.03 < states('sensor.tanque_gasoil_depth') | float(0) < 1.33 and 0 < states('sensor.tanque_gasoil_level') | float(0) < 98)
+             or is_number(this.state) }}
+        state: >
+          {% set d = states('sensor.tanque_gasoil_depth') | float(0) %}
+          {% set l = states('sensor.tanque_gasoil_level') | float(0) %}
+          {{ l if 0.03 < d < 1.33 and 0 < l < 98 else this.state }}
+
+      - name: Gasoil litros
+        unique_id: gasoil_litros
+        icon: mdi:barrel
+        unit_of_measurement: L
+        device_class: volume_storage
+        state_class: measurement
+        availability: "{{ is_number(states('sensor.gasoil_altura')) and states('input_number.gasoil_litros_por_cm') | float(0) > 0 }}"
+        state: >
+          {% set l = states('sensor.gasoil_altura') | float * 100 * states('input_number.gasoil_litros_por_cm') | float %}
+          {{ [l, states('input_number.gasoil_capacidade') | float(1000)] | min | round(0) }}
+
+      - name: Gasoil media semanal
+        unique_id: gasoil_media_semanal
+        icon: mdi:chart-line
+        unit_of_measurement: L/sem
+        state_class: measurement
+        # Con 4 semanas completas no historial: a media desas 4. Antes: o consumido desde "desde"
+        # (o último recheo) pasado a semanas; o primeiro día aínda non dá media.
+        availability: >
+          {% set desde = state_attr('sensor.gasoil_consumido', 'desde') %}
+          {{ (state_attr('sensor.gasoil_historial_semanal', 'semanas') or 's:') | string | length > 2
+             or (desde is not none and (now() - as_datetime(desde)).total_seconds() > 86400) }}
+        state: >
+          {% set h = (state_attr('sensor.gasoil_historial_semanal', 'semanas') or 's:') | string %}
+          {% set h = h[2:] if h.startswith('s:') else '' %}
+          {% set sem = h.split(',') | reject('eq', '') | map('float', 0) | list if h else [] %}
+          {% if sem | count >= 4 %}
+            {{ (sem[-4:] | sum / 4) | round(0) }}
+          {% else %}
+            {% set desde = state_attr('sensor.gasoil_consumido', 'desde') %}
+            {% set total = states('sensor.gasoil_consumido') | float(0) %}
+            {% set d = ((now() - as_datetime(desde)).total_seconds() / 86400) if desde else 0 %}
+            {{ (total / [d, 1] | max * 7) | round(0) }}
+          {% endif %}
+
+      - name: Gasoil días restantes
+        unique_id: gasoil_dias_restantes
+        icon: mdi:calendar-clock
+        unit_of_measurement: d
+        availability: >
+          {{ is_number(states('sensor.gasoil_litros')) and states('sensor.gasoil_media_semanal') | float(0) >= 3 }}
+        state: >
+          {{ (states('sensor.gasoil_litros') | float / states('sensor.gasoil_media_semanal') | float * 7) | round(0) }}
+
+  - trigger:
+      - trigger: state
+        entity_id: sensor.gasoil_altura
+        not_to: [unavailable, unknown]
+      - trigger: time_pattern
+        minutes: "/30"
+      # Para corrixir o contador a man: poñer o estado por API e lanzar este evento (recalcula con "this")
+      - trigger: event
+        event_type: gasoil_recalcular
+    sensor:
+      - name: Gasoil consumido
+        unique_id: gasoil_consumido_v3
+        icon: mdi:fire
+        unit_of_measurement: L
+        device_class: volume
+        state_class: total_increasing
+        # Trabállase coa altura en cm (o que mide de verdade o medidor).
+        # "referencia" = a altura máis baixa vista desde o último recheo:
+        # só se suma cando a altura baixa dela; as subidas pequenas (ruído) ignóranse
+        # e unha subida de máis de 8 cm (~65 L, ningún recheo é tan pequeno) cóntase como recheo.
+        # Mentres se enche quítase o medidor (sen datos ou 0 m: sensor.gasoil_altura ignóraos) e o
+        # nivel sobe a chanzos: durante as 12 h seguintes ao recheo, cada dorm subida (de 1 cm ou máis)
+        # súmase ao mesmo recheo, sen crear outro.
+        state: >
+          {% set prev = this.state | float(0) %}
+          {% set ref = this.attributes.get('referencia') %}
+          {% set h = (states('sensor.gasoil_altura') | float(none)) %}
+          {% set lcm = states('input_number.gasoil_litros_por_cm') | float(0) %}
+          {% if h is none or ref is none or h * 100 >= ref | float %}{{ prev }}
+          {% else %}{{ (prev + (ref | float - h * 100) * lcm) | round(1) }}{% endif %}
+        attributes:
+          referencia: >
+            {% set ref = this.attributes.get('referencia') %}
+            {% set h = states('sensor.gasoil_altura') | float(none) %}
+            {% set last = this.attributes.get('ultimo_recheo') %}
+            {% set enchendo = last is not none and (now() - as_datetime(last)).total_seconds() < 43200 %}
+            {% if h is none %}{{ ref }}
+            {% elif ref is none or h * 100 < ref | float or h * 100 >= ref | float + (1 if enchendo else 8) %}{{ (h * 100) | round(0) }}
+            {% else %}{{ ref }}{% endif %}
+          desde: >
+            {{ this.attributes.get('desde') or now().isoformat() }}
+          ultimo_recheo: >
+            {% set ref = this.attributes.get('referencia') %}
+            {% set h = states('sensor.gasoil_altura') | float(none) %}
+            {% set last = this.attributes.get('ultimo_recheo') %}
+            {% set enchendo = last is not none and (now() - as_datetime(last)).total_seconds() < 43200 %}
+            {% if h is not none and ref is not none and not enchendo and h * 100 >= ref | float + 8 %}{{ now().isoformat() }}
+            {% else %}{{ last }}{% endif %}
+          litros_recheo: >
+            {% set ref = this.attributes.get('referencia') %}
+            {% set h = states('sensor.gasoil_altura') | float(none) %}
+            {% set lcm = states('input_number.gasoil_litros_por_cm') | float(0) %}
+            {% set last = this.attributes.get('ultimo_recheo') %}
+            {% set enchendo = last is not none and (now() - as_datetime(last)).total_seconds() < 43200 %}
+            {% set litros = this.attributes.get('litros_recheo') %}
+            {% if h is not none and ref is not none and enchendo and h * 100 >= ref | float + 1 %}{{ ((litros | float(0)) + (h * 100 - ref | float) * lcm) | round(0) }}
+            {% elif h is not none and ref is not none and not enchendo and h * 100 >= ref | float + 8 %}{{ ((h * 100 - ref | float) * lcm) | round(0) }}
+            {% else %}{{ litros }}{% endif %}
+
+  # Consumo de cada semana (para as barras do panel): o domingo ao acabar garda o total da semana.
+  # Atributo "semanas" = as últimas 12, da máis vella á máis dorm, separadas por comas.
+  - trigger:
+      - trigger: time
+        at: "23:59:50"
+    condition:
+      - condition: time
+        weekday: sun
+    sensor:
+      - name: Gasoil historial semanal
+        unique_id: gasoil_historial_semanal
+        icon: mdi:chart-bar
+        unit_of_measurement: L
+        state: "{{ states('sensor.gasoil_consumo_da_semana') | float(0) | round(0) }}"
+        attributes:
+          semanas: >
+            {# "s:" diante para que HA o garde como texto e non como número ou lista #}
+            {% set prev = (this.attributes.get('semanas') or 's:') | string %}
+            {% set prev = prev[2:] if prev.startswith('s:') else '' %}
+            {% set l = prev.split(',') if prev | length > 0 else [] %}
+            {% set l = l + [states('sensor.gasoil_consumo_da_semana') | float(0) | round(0) | int | string] %}
+            {{ 's:' ~ l[-12:] | join(',') }}
+          ultima_semana: "{{ now().date().isoformat() }}"
+
+utility_meter:
+  gasoil_consumo_do_dia:
+    name: Gasoil consumo do día
+    unique_id: gasoil_consumo_do_dia
+    source: sensor.gasoil_consumido
+    cycle: daily
+  gasoil_consumo_semana:
+    name: Gasoil consumo da semana
+    unique_id: gasoil_consumo_semana
+    source: sensor.gasoil_consumido
+    cycle: weekly
+
+sensor:
+  # O medidor salta cada poucos segundos a 100 % (eco falso) e volve ao valor real.
+  # Os saltos son sempre cara arriba, así que o nivel bo é o mínimo dos últimos 15 min.
+  - platform: statistics
+    name: Gasoil nivel
+    unique_id: gasoil_nivel
+    entity_id: sensor.gasoil_nivel_medido
+    state_characteristic: value_min
+    max_age:
+      minutes: 15
+    keep_last_sample: true
+    sampling_size: 2000
+    precision: 0
+  - platform: statistics
+    name: Gasoil altura
+    unique_id: gasoil_altura
+    entity_id: sensor.gasoil_altura_medida
+    state_characteristic: value_min
+    max_age:
+      minutes: 15
+    keep_last_sample: true
+    sampling_size: 2000
+    precision: 2
+
+
+automation:
+  - id: gasoil_nivel_baixo
+    alias: Gasoil · nivel baixo
+    description: Avisa cando o depósito de gasoil baixa do 10 %, do 5 % e do 1 %.
+    mode: queued
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.gasoil_nivel
+        below: 10
+        id: "10"
+      - trigger: numeric_state
+        entity_id: sensor.gasoil_nivel
+        below: 5
+        id: "5"
+      - trigger: numeric_state
+        entity_id: sensor.gasoil_nivel
+        below: 1
+        id: "1"
+    actions:
+      - action: notify.mobile_app_o_meu_mobil
+        data:
+          title: >-
+            {{ {'10': 'Gasoil baixo (menos do 10 %)', '5': 'Queda moi pouco gasoil (menos do 5 %)',
+                '1': 'Depósito de gasoil case baleiro (menos do 1 %)'}[trigger.id] }}
+          message: >-
+            Quedan {{ states('sensor.gasoil_litros') }} L ({{ states('sensor.gasoil_nivel') }} %).
+            {% if is_number(states('sensor.gasoil_dias_restantes')) %}Ao ritmo actual chegan para uns {{ states('sensor.gasoil_dias_restantes') }} días.{% endif %}
+          data:
+            apns_headers:
+              apns-collapse-id: gasoil-nivel
+            push:
+              interruption-level: time-sensitive
+
+  - id: gasoil_recheo
+    alias: Gasoil · recheo detectado
+    description: Avisa cando sobe o nivel do depósito (recheo), unha hora despois de acabar de subir.
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: sensor.gasoil_consumido
+        attribute: litros_recheo
+        for:
+          hours: 1
+    conditions:
+      - condition: template
+        # só se o recheo é de agora (non cando se corrixen os datos a man)
+        value_template: >-
+          {% set last = trigger.to_state.attributes.ultimo_recheo %}
+          {{ trigger.to_state.attributes.litros_recheo is not none and trigger.from_state is not none
+             and last is not none and (now() - as_datetime(last)).total_seconds() < 50400 }}
+    actions:
+      - action: notify.mobile_app_o_meu_mobil
+        data:
+          title: Depósito de gasoil recheado
+          message: >-
+            Entraron uns {{ state_attr('sensor.gasoil_consumido', 'litros_recheo') }} L.
+            Agora hai {{ states('sensor.gasoil_litros') }} L ({{ states('sensor.gasoil_nivel') }} %).
+
+  - id: gasoil_medidor_sen_datos
+    alias: Gasoil · medidor sen datos
+    description: Avisa se o medidor do depósito leva 6 horas sen dar nivel.
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: sensor.tanque_gasoil_level
+        to: [unavailable, unknown]
+        for:
+          hours: 6
+    actions:
+      - action: notify.mobile_app_o_meu_mobil
+        data:
+          title: Medidor do gasoil sen datos
+          message: O medidor do depósito de gasoil leva 6 horas sen dar o nivel. Mira se ten corrente e WiFi.

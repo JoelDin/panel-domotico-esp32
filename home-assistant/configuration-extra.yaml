@@ -4,6 +4,11 @@
 
 # Ajustes de entidades
 homeassistant:
+  # Paquetes (gasoil.yaml...) en /opt/homeassistant/config/packages/
+  packages: !include_dir_named packages
+  # Fotos del panel: se suben en Multimedia → "fotos_panel" (servicio fotos-panel, home-assistant/fotos-panel/)
+  media_dirs:
+    fotos_panel: /config/fotos_panel
   customize:
     # Estor del ventanal: solo posición (se oculta el control de inclinación de lamas)
     # 15 = abrir + cerrar + fijar posición + parar

@@ -26,7 +26,7 @@ font:
     id: f_big
     size: 40
     bpp: 4
-    glyphs: "0123456789:.,-+°% WkhVOKCeo"
+    glyphs: "0123456789:.,-+°% WkhVOKCeoL"
 
   # Reloj de la pantalla de reposo
   - file: "gfonts://Inter@200"
@@ -99,6 +99,36 @@ font:
       - "\U000F05A8" # white-balance-sunny
       - "\U000F059A" # weather-sunset
       - "\U000F0EF8" # flash-alert-outline
+      - "\U000F1020" # coach-lamp
+      - "\U000F1A75" # storage-tank
+      - "\U000F0238" # fire
+      - "\U000F00F0" # calendar-clock
+      - "\U000F0298" # gas-station
+      - "\U000F0128" # chart-bar
+      - "\U000F02F9" # image-multiple
+      - "\U000F034E" # map-marker
+      - "\U000F008E" # battery-outline
+      - "\U000F007A" # battery-10
+      - "\U000F007B" # battery-20
+      - "\U000F007C" # battery-30
+      - "\U000F007D" # battery-40
+      - "\U000F007E" # battery-50
+      - "\U000F007F" # battery-60
+      - "\U000F0080" # battery-70
+      - "\U000F0081" # battery-80
+      - "\U000F0082" # battery-90
+      - "\U000F0079" # battery
+      - "\U000F089F" # battery-charging-outline
+      - "\U000F089C" # battery-charging-10
+      - "\U000F0086" # battery-charging-20
+      - "\U000F0087" # battery-charging-30
+      - "\U000F0088" # battery-charging-40
+      - "\U000F089D" # battery-charging-50
+      - "\U000F0089" # battery-charging-60
+      - "\U000F089E" # battery-charging-70
+      - "\U000F008A" # battery-charging-80
+      - "\U000F008B" # battery-charging-90
+      - "\U000F0085" # battery-charging-100
   - file: ${mdi_url}
     id: f_icon_s
     size: 20

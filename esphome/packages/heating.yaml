@@ -1,0 +1,109 @@
+# Calefacción REHAU (lida da app oficial nun móbil por ADB → Home Assistant, packages/calefaccion.yaml en HA).
+# Página Clima, pestana "Calefacción": temperatura e consigna de cada zona, temperatura exterior e estado.
+binary_sensor:
+  - platform: homeassistant
+    id: hc_ok
+    entity_id: binary_sensor.calefaccion_conectada
+    on_state:
+      - script.execute: hc_status_refresh
+
+sensor:
+  - platform: homeassistant
+    id: hc_out
+    entity_id: sensor.calefaccion_temperatura_exterior
+    on_value:
+      - script.execute: hc_status_refresh
+  - platform: homeassistant
+    id: hc_buardilla_t
+    entity_id: sensor.calefaccion_buardilla_temperatura
+    on_value:
+      - lvgl.label.update:
+          id: hc_buardilla_temp
+          text: !lambda 'return std::isnan(x) ? std::string("--°") : str_sprintf("%.1f°", x);'
+  - platform: homeassistant
+    id: hc_buardilla_c
+    entity_id: sensor.calefaccion_buardilla_consigna
+    on_value:
+      - lvgl.label.update:
+          id: hc_buardilla_set
+          text: !lambda 'return std::isnan(x) ? std::string("") : str_sprintf("Obx. %.1f°", x);'
+  - platform: homeassistant
+    id: hc_bajo_t
+    entity_id: sensor.calefaccion_bajo_temperatura
+    on_value:
+      - lvgl.label.update:
+          id: hc_bajo_temp
+          text: !lambda 'return std::isnan(x) ? std::string("--°") : str_sprintf("%.1f°", x);'
+  - platform: homeassistant
+    id: hc_bajo_c
+    entity_id: sensor.calefaccion_bajo_consigna
+    on_value:
+      - lvgl.label.update:
+          id: hc_bajo_set
+          text: !lambda 'return std::isnan(x) ? std::string("") : str_sprintf("Obx. %.1f°", x);'
+  - platform: homeassistant
+    id: hc_bano_t
+    entity_id: sensor.calefaccion_bano_temperatura
+    on_value:
+      - lvgl.label.update:
+          id: hc_bano_temp
+          text: !lambda 'return std::isnan(x) ? std::string("--°") : str_sprintf("%.1f°", x);'
+  - platform: homeassistant
+    id: hc_bano_c
+    entity_id: sensor.calefaccion_bano_consigna
+    on_value:
+      - lvgl.label.update:
+          id: hc_bano_set
+          text: !lambda 'return std::isnan(x) ? std::string("") : str_sprintf("Obx. %.1f°", x);'
+  - platform: homeassistant
+    id: hc_sala_studio_t
+    entity_id: sensor.calefaccion_sala_y_studio_temperatura
+    on_value:
+      - lvgl.label.update:
+          id: hc_sala_studio_temp
+          text: !lambda 'return std::isnan(x) ? std::string("--°") : str_sprintf("%.1f°", x);'
+  - platform: homeassistant
+    id: hc_sala_studio_c
+    entity_id: sensor.calefaccion_sala_y_studio_consigna
+    on_value:
+      - lvgl.label.update:
+          id: hc_sala_studio_set
+          text: !lambda 'return std::isnan(x) ? std::string("") : str_sprintf("Obx. %.1f°", x);'
+  - platform: homeassistant
+    id: hc_despensa_t
+    entity_id: sensor.calefaccion_despensa_temperatura
+    on_value:
+      - lvgl.label.update:
+          id: hc_despensa_temp
+          text: !lambda 'return std::isnan(x) ? std::string("--°") : str_sprintf("%.1f°", x);'
+  - platform: homeassistant
+    id: hc_despensa_c
+    entity_id: sensor.calefaccion_despensa_consigna
+    on_value:
+      - lvgl.label.update:
+          id: hc_despensa_set
+          text: !lambda 'return std::isnan(x) ? std::string("") : str_sprintf("Obx. %.1f°", x);'
+  - platform: homeassistant
+    id: hc_habitacion_t
+    entity_id: sensor.calefaccion_habitacion_temperatura
+    on_value:
+      - lvgl.label.update:
+          id: hc_habitacion_temp
+          text: !lambda 'return std::isnan(x) ? std::string("--°") : str_sprintf("%.1f°", x);'
+  - platform: homeassistant
+    id: hc_habitacion_c
+    entity_id: sensor.calefaccion_habitacion_consigna
+    on_value:
+      - lvgl.label.update:
+          id: hc_habitacion_set
+          text: !lambda 'return std::isnan(x) ? std::string("") : str_sprintf("Obx. %.1f°", x);'
+
+script:
+  - id: hc_status_refresh
+    then:
+      - lvgl.label.update:
+          id: hc_status
+          text: !lambda |-
+            if (!id(hc_ok).has_state() || !id(hc_ok).state) return std::string("Sen conexión co móbil da calefacción");
+            float o = id(hc_out).state;
+            return std::isnan(o) ? std::string("Conectada") : str_sprintf("Fóra %.1f °C", o);

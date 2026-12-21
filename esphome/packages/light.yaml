@@ -1,8 +1,10 @@
 # Una luz de HA → marca encendida su tarjeta (tile_<id>), su habitación/acceso en inicio (${room})
 # y sus salas y lámparas en el plano (panel::set_light)
-# vars: id, entity, room, idx (índice en panel::light_objs)
+# vars (devices.yaml): id, idx, entity, room, interior
 binary_sensor:
   - platform: homeassistant
+    # o primeiro estado (ao arrancar) tamén ten que pintar a pantalla
+    trigger_on_initial_state: true
     id: bs_${id}
     entity_id: ${entity}
     on_state:
@@ -15,3 +17,8 @@ binary_sensor:
           state:
             checked: !lambda "return x;"
       - lambda: "panel::set_light(${idx}, x);"
+# Registro en panel::LIGHTS (al arrancar, antes que el resto)
+globals:
+  - id: l_reg_${id}
+    type: bool
+    initial_value: "panel::light_register(${idx}, ${interior})"

@@ -25,3 +25,4 @@ home-assistant/config/
 # Credenciales locales (cámaras, calefacción)
 .camaras
 .calefaccion
+.camara_movil

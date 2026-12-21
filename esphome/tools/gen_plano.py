@@ -15,6 +15,9 @@ son de una casa de ejemplo inventada: cámbialos por los de tu vivienda (ver REA
 Uso:  python3 tools/gen_plano.py [--preview DIR]   (la vista previa y la medida de textos usan Pillow)
 """
 import sys
+
+import aparatos  # tools/aparatos.py: lee devices.yaml
+import paleta  # tools/paleta.py: lee palette.yaml
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -30,27 +33,32 @@ CHIP_W, CHIP_H = 60, 26
 FAC_NAV = [(192, 10, 104, 38), (682, 10, 104, 38)]
 
 # Colores (los de la paleta del panel)
-C_WALL = 0x2B3340
-C_ROOM = 0x1A2029
-C_ROOM_ON = 0x3D2E0F
-C_LABEL = 0xC9CED6
-C_FIX = 0x4A5260
-C_ON = 0xF5B841
-C_STAIRS = 0x343D4A
-C_LINE = 0x8A93A0
-C_GLASS = 0x2B5070
-C_GLASS_ON = 0xE2B95A
-C_GLASS_DARK = 0x1D2733
-C_FRAME = 0xB8BEC7
-C_BLIND = 0x6B7686
-C_CHIP = 0x1F4E6E     # solo para la vista previa y la comprobación de solapes
+# Colores: salen de palette.yaml (la misma paleta que el resto del panel); en los YAML generados se
+# escriben por su nombre ($c_wall…), no en hexadecimal.
+PAL = paleta.load()
+C_WALL = PAL["c_wall"]
+C_ROOM = PAL["c_tile"]
+C_ROOM_ON = PAL["c_amber_bg"]
+C_LABEL = PAL["c_text_soft"]
+C_FIX = PAL["c_fixture"]
+C_ON = PAL["c_amber"]
+C_STAIRS = PAL["c_stairs"]
+C_LINE = PAL["c_text_dim"]
+C_GLASS = PAL["c_glass"]
+C_GLASS_ON = PAL["c_glass_on"]
+C_GLASS_DARK = PAL["c_glass_dark"]
+C_FRAME = PAL["c_text_sec"]
+C_BLIND = PAL["c_blind"]
+C_CHIP = PAL["c_blue_chip_open"]   # solo para la vista previa y la comprobación de solapes
 
-# Luces (índice en panel::light_objs): entidad de HA
-LIGHTS = {0: "light.luz_sala_cocina", 1: "light.luz_pasillo_habitacion", 2: "light.luz_mesa_despacho",
-          3: "light.luces_exterior"}
-# Persianas: id → índice en panel::COVERS (mismo orden que en panel_helpers.h)
-COVER_IDX = {"sala": 0, "estor": 1, "cocina": 2, "despacho": 3, "dorm": 4, "pasillo": 5, "bano_blanco": 6,
-             "principal": 7, "hab1": 8, "hab2": 9, "bano_arriba": 10}
+# Luces y persianas: salen de devices.yaml. L.pasillo_hab = índice de la luz en panel::LIGHTS;
+# LIGHTS = {índice: entidad de HA}; COVER_IDX = {id de persiana: índice en panel::COVERS}
+L = aparatos.lights()
+LIGHTS = aparatos.light_entities()
+# Luces sen sala propia no plano (a sala é doutra luz): a súa lámpada leva unha zona táctil para acendela
+TAP_LIGHTS = set()
+# Persianas: id → índice en panel::COVERS
+COVER_IDX = vars(aparatos.covers())
 
 # ════════════════════════════════════════════════════════════════════════════════════════════════
 #  CASA DE EJEMPLO (inventada). Para adaptar el panel a otra vivienda, cambia FLOORS y FACADES.
@@ -68,29 +76,29 @@ COVER_IDX = {"sala": 0, "estor": 1, "cocina": 2, "despacho": 3, "dorm": 4, "pasi
 # window: (persiana o None, pared, desde, hasta, botón: "in" = junto a la ventana, o ((x, y), ancho, alto))
 #   pared: ("x", valor) = pared a lo largo de y en x=valor; ("y", valor) = pared a lo largo de x en y=valor
 # fixture: (luz, "line", (x0, y0), (x1, y1)) o (luz, "dot", (x, y))
-# exterior: (pared x, y): luz exterior en la pared x = 0 o x = W
+# exterior: (pared x, y): luz exterior en la pared x = 0 o x = W; acesa, proxecta a luz cara fóra
 FLOORS = {
     1: dict(
         W=8.0, D=10.5,
         rooms=[
             ("bano", "Baño", [(0, 3.4, 0, 2.6)], None, (1.9, 1.3)),
             ("dorm", "Dormitorio", [(0, 3.4, 2.7, 6.2)], None, (1.9, 4.45)),
-            ("estudo", "Estudo", [(0, 3.4, 6.3, 10.5)], 2, (1.9, 8.0)),
-            ("pasillo", None, [(3.5, 4.5, 0, 6.2)], 1, None),
+            ("estudo", "Estudo", [(0, 3.4, 6.3, 10.5)], L.mesa_despacho, (1.9, 8.0)),
+            ("pasillo", None, [(3.5, 4.5, 0, 6.2)], L.pasillo_hab, None),
             ("escaleira", None, [(4.6, 8.0, 0, 1.9)], None, None),
             # Cociña, salón y entrada: una sola sala
-            ("sala", None, [(4.6, 8.0, 2.0, 10.5), (3.5, 4.6, 6.3, 10.5)], 0, None),
+            ("sala", None, [(4.6, 8.0, 2.0, 10.5), (3.5, 4.6, 6.3, 10.5)], L.sala_cocina, None),
         ],
         labels=[("Pasillo", (4.0, 3.9)), ("Cociña", (6.3, 3.6)), ("Salón", (6.3, 8.6)), ("Entrada", (4.0, 9.0))],
         walls=[],
         doors=[
-            (3.33, 3.57, 0.8, 1.7, 1),       # pasillo → baño
-            (3.33, 3.57, 3.6, 4.5, 1),       # pasillo → dormitorio
-            (4.43, 4.67, 0.4, 1.5, 1),       # pasillo → escaleira
-            (4.43, 4.67, 2.6, 3.5, 1),       # pasillo → cociña
-            (3.6, 4.4, 6.13, 6.37, 0),       # pasillo → entrada
-            (3.33, 3.57, 7.0, 7.9, 0),       # entrada → estudo
-            (3.6, 4.4, 10.42, 10.6, 0),      # porta da rúa
+            (3.33, 3.57, 0.8, 1.7, L.pasillo_hab),       # pasillo → baño
+            (3.33, 3.57, 3.6, 4.5, L.pasillo_hab),       # pasillo → dormitorio
+            (4.43, 4.67, 0.4, 1.5, L.pasillo_hab),       # pasillo → escaleira
+            (4.43, 4.67, 2.6, 3.5, L.pasillo_hab),       # pasillo → cociña
+            (3.6, 4.4, 6.13, 6.37, L.sala_cocina),       # pasillo → entrada
+            (3.33, 3.57, 7.0, 7.9, L.sala_cocina),       # entrada → estudo
+            (3.6, 4.4, 10.42, 10.6, L.sala_cocina),      # porta da rúa
         ],
         windows=[
             ("pasillo", ("y", 0), 3.55, 4.45, ((4.0, 1.3), 50, 22)),     # botón dentro (pasillo estreito)
@@ -103,9 +111,9 @@ FLOORS = {
             (None, ("y", 10.5), 1.0, 2.4, None),       # ventá do estudo á fachada (sen persiana)
         ],
         fixtures=[
-            (0, "line", (4.85, 6.1), (7.75, 6.1)),         # luz salón·cociña: tira de lado a lado
-            (1, "dot", (4.0, 5.0)),                        # plafón do pasillo
-            (2, "line", (2.9, 8.9), (2.9, 10.2)),          # luz da mesa do estudo
+            (L.sala_cocina, "line", (4.85, 6.1), (7.75, 6.1)),         # luz salón·cociña: tira de lado a lado
+            (L.pasillo_hab, "dot", (4.0, 5.0)),                        # plafón do pasillo
+            (L.mesa_despacho, "line", (2.9, 8.9), (2.9, 10.2)),          # luz da mesa do estudo
         ],
         exterior=[(0, 6.25), (8.0, 9.6)],
         stairs=(4.6, 8.0, 0, 1.9),
@@ -146,58 +154,59 @@ FLOORS = {
 # Suelo en 800, piso 1 de 800 a 520, piso 2 de 520 a 240 y tejado encima.
 # fills: rectángulos rellenos; lines: polilíneas gruesas; thin: finas; doors: (x0, y0, x1, y1)
 # window: (persiana o None, luz o None, (x0, y0, x1, y1), nombre del botón o None, "dark" = sin luz)
-# ext: (x, y) de cada luz exterior que se ve en esa fachada
+# ext: apliques (x, y, ancho de la luz en el extremo, alto hacia arriba, alto hacia abajo[, luz]): la luz sale
+#   hacia arriba y hacia abajo, más estrecha en el aplique y abriéndose (forma de reloj de arena)
 _ROOF_GABLE = [(60, 240), (500, 40), (940, 240), (60, 240)]
 FACADES = [
     dict(  # 0 · Principal (sur, 180°): a la izquierda la pared x = 0
         name="Principal", dir="sur", bbox=(40, 40, 960, 802), fit="box",
-        fills=[((100, 240, 900, 800), 0x161B22)],
+        fills=[((100, 240, 900, 800), PAL["c_bg_plan"])],
         lines=[_ROOF_GABLE, [(100, 240), (100, 800)], [(900, 240), (900, 800)], [(40, 800), (960, 800)]],
         thin=[[(100, 520), (900, 520)]],
         doors=[(460, 600, 540, 800)],
-        windows=[(None, 2, (200, 570, 340, 690), None, None),
-                 ("estor", 0, (590, 560, 870, 700), "Ventanal", None),
+        windows=[(None, L.mesa_despacho, (200, 570, 340, 690), None, None),
+                 ("estor", L.sala_cocina, (590, 560, 870, 700), "Ventanal", None),
                  ("hab1", None, (200, 300, 340, 420), "Hab. 1", None),
                  ("hab2", None, (660, 300, 800, 420), "Hab. 2", None)],
         ext=[],
     ),
     dict(  # 1 · Lateral este (90°): a la izquierda la fachada principal
         name="Lateral", dir="leste", bbox=(60, 110, 1190, 802), fit="width",
-        fills=[((100, 240, 1150, 800), 0x161B22)],
+        fills=[((100, 240, 1150, 800), PAL["c_bg_plan"])],
         lines=[[(60, 240), (100, 120), (1150, 120), (1190, 240), (60, 240)],
                [(100, 240), (100, 800)], [(1150, 240), (1150, 800)], [(60, 800), (1190, 800)]],
         thin=[[(100, 520), (1150, 520)]],
         doors=[],
-        windows=[("sala", 0, (290, 580, 430, 690), "Salón", None),
-                 ("cocina", 0, (690, 580, 830, 690), "Cociña", None),
+        windows=[("sala", L.sala_cocina, (290, 580, 430, 690), "Salón", None),
+                 ("cocina", L.sala_cocina, (690, 580, 830, 690), "Cociña", None),
                  ("bano_arriba", None, (760, 310, 890, 410), "Baño", None),
                  (None, None, (300, 310, 420, 410), None, "dark")],
-        ext=[(170, 560)],
+        ext=[(170, 560, 110, 100, 110)],
     ),
     dict(  # 2 · Traseira (norte, 0°): a la izquierda la pared x = W
         name="Traseira", dir="norte", bbox=(40, 40, 960, 802), fit="box",
-        fills=[((100, 240, 900, 800), 0x161B22)],
+        fills=[((100, 240, 900, 800), PAL["c_bg_plan"])],
         lines=[_ROOF_GABLE, [(100, 240), (100, 800)], [(900, 240), (900, 800)], [(40, 800), (960, 800)]],
         thin=[[(100, 520), (900, 520)]],
         doors=[],
-        windows=[("pasillo", 1, (455, 580, 545, 690), "Pasillo", None),
+        windows=[("pasillo", L.pasillo_hab, (455, 580, 545, 690), "Pasillo", None),
                  (None, None, (220, 600, 320, 680), None, "dark"),
                  ("principal", None, (660, 300, 800, 420), "Principal", None)],
         ext=[],
     ),
     dict(  # 3 · Lateral oeste (270°): a la izquierda la trasera
         name="Lateral", dir="oeste", bbox=(60, 110, 1190, 802), fit="width",
-        fills=[((100, 240, 1150, 800), 0x161B22)],
+        fills=[((100, 240, 1150, 800), PAL["c_bg_plan"])],
         lines=[[(60, 240), (100, 120), (1150, 120), (1190, 240), (60, 240)],
                [(100, 240), (100, 800)], [(1150, 240), (1150, 800)], [(60, 800), (1190, 800)]],
         thin=[[(100, 520), (1150, 520)]],
         doors=[],
         windows=[("bano_blanco", None, (160, 590, 280, 680), "Baño", None),
                  ("dorm", None, (460, 580, 600, 690), "Dormitorio", None),
-                 ("despacho", 2, (860, 580, 1000, 690), "Estudo", None),
+                 ("despacho", L.mesa_despacho, (860, 580, 1000, 690), "Estudo", None),
                  (None, None, (160, 310, 280, 410), None, "dark"),
                  (None, None, (860, 310, 980, 410), None, "dark")],
-        ext=[(725, 560)],
+        ext=[(725, 560, 110, 100, 110)],
     ),
 ]
 
@@ -261,15 +270,15 @@ class Out:
         cid, lid = (f"pfc_{cover}", f"pfl_{cover}") if facade else (f"pwc_{cover}", f"pwl_{cover}")
         self.yaml.append(
             f"- button:\n    id: {cid}\n    x: {x - BOX_X}\n    y: {y - BOX_Y}\n    width: {width}\n    height: {height}\n"
-            f"    bg_color: 0x262E3A\n    bg_opa: COVER\n    radius: {height // 2}\n    border_width: 0\n"
+            f"    bg_color: $c_btn\n    bg_opa: COVER\n    radius: {height // 2}\n    border_width: 0\n"
             f"    shadow_width: 0\n    outline_width: 0\n    pad_all: 0\n"
-            f"    pressed:\n      bg_color: 0x3A4555\n"
+            f"    pressed:\n      bg_color: $c_btn_press\n"
             f"    widgets:\n      - label:\n          id: {lid}\n          text: \"{text}\"\n          align: CENTER\n"
-            f"          text_font: f_small\n          text_color: 0xFFFFFF\n"
+            f"          text_font: f_small\n          text_color: $c_white\n"
             f"    on_click:\n      - script.execute:\n          id: open_cover\n          i: {COVER_IDX[cover]}\n")
         self.shapes.append(("rect", (x, y, width, height), C_CHIP, height // 2, None))
         w, h = text_size(text, "f_small")
-        self.shapes.append(("text", (round(cx - w / 2), round(cy - h / 2), w, h), text, "f_small", 0xFFFFFF))
+        self.shapes.append(("text", (round(cx - w / 2), round(cy - h / 2), w, h), text, "f_small", PAL["c_white"]))
         return (x, y, width, height)
 
 
@@ -303,6 +312,16 @@ def lit():
     return f"    checked:\n      bg_color: 0x{C_ON:06X}\n"
 
 
+def tap(o, oid, x, y, w, h, entity):
+    """Zona táctil invisible que acende/apaga unha luz (para lámpadas pequenas)."""
+    o.obj(x, y, w, h, C_ROOM, oid=oid, kind="button", extra=(
+        f"    pressed:\n      bg_opa: 18%\n      bg_color: $c_white\n"
+        f"    on_click:\n      - homeassistant.action:\n          action: light.toggle\n"
+        f"          data:\n            entity_id: {entity}\n"))
+    o.yaml[-1] = o.yaml[-1].replace("    bg_opa: COVER\n", "    bg_opa: TRANSP\n", 1)
+    o.shapes.pop()
+
+
 # ── Plantas ──
 def floor_view(n):
     f = FLOORS[n]
@@ -331,7 +350,7 @@ def floor_view(n):
             else:
                 o.obj(x, y, w, h, C_ROOM, radius=6, oid=oid, kind="button",
                       preview=C_ROOM_ON if PREVIEW_ON else C_ROOM, extra=(
-                          f"    pressed:\n      bg_color: 0x222A35\n    checked:\n      bg_color: 0x{C_ROOM_ON:06X}\n"
+                          f"    pressed:\n      bg_color: $c_tile_press\n    checked:\n      bg_color: 0x{C_ROOM_ON:06X}\n"
                           f"    on_click:\n      - homeassistant.action:\n          action: light.toggle\n"
                           f"          data:\n            entity_id: {LIGHTS[light]}\n"))
                 reg_lights.setdefault(light, []).append(oid)
@@ -365,14 +384,28 @@ def floor_view(n):
             o.obj(cx - 8, cy - 8, 16, 16, C_FIX, radius=8, oid=oid, extra=lit(),
                   preview=C_ON if PREVIEW_ON else C_FIX, obstacle=True)
         reg_lights.setdefault(light, []).append(oid)
-    # Luces exteriores, por fuera de la pared
+        if light in TAP_LIGHTS and kind == "line":
+            (ax, ay), (bx, by) = P(*pts[0]), P(*pts[1])
+            x0, y0 = min(ax, bx) - 14, min(ay, by) - 14
+            o.obj(x0, y0, abs(bx - ax) + 28, abs(by - ay) + 28, C_ROOM, oid=f"plt_{light}_{n}", kind="button",
+                  preview=None, extra=(
+                      f"    pressed:\n      bg_opa: 20%\n      bg_color: $c_white\n"
+                      f"    on_click:\n      - homeassistant.action:\n          action: light.toggle\n"
+                      f"          data:\n            entity_id: {LIGHTS[light]}\n"))
+            o.yaml[-1] = o.yaml[-1].replace("    bg_opa: COVER\n", "    bg_opa: TRANSP\n", 1)
+            o.shapes.pop()
+    # Luces exteriores, por fuera de la pared: lámpada, luz cara fóra e zona táctil
     for k, (val, pos) in enumerate(f["exterior"]):
         cx, cy = P(val, pos)
-        cy += (-1 if val > 0 else 1) * (GAP + 5)       # pared sur (val > 0) → arriba en pantalla
+        south = val > 0                                  # pared sur → arriba en pantalla
+        cy += (-1 if south else 1) * (GAP + 5)
         oid = f"plx_{k}_{n}"
+        ids = glow(o, f"plg_{k}_{n}", cx, cy - 3 if south else cy + 3, 20, 46, 10, 10,
+                   side="up" if south else "down")
         o.obj(cx - 10, cy - 3, 20, 6, C_FIX, radius=3, oid=oid, extra=lit(),
               preview=C_ON if PREVIEW_ON else C_FIX)
-        reg_lights.setdefault(3, []).append(oid)
+        tap(o, f"plt_x{k}_{n}", cx - 22, cy - 12, 44, 24, LIGHTS[L.exterior])
+        reg_lights.setdefault(L.exterior, []).extend(ids + [oid])
     # Ventanas sobre la pared y botón con el % de la persiana
     reg_covers = {}
     for cover, (axis, val), a, b, side in f["windows"]:
@@ -383,7 +416,7 @@ def floor_view(n):
             (sx, sya), (_, syb) = P(a, val), P(b, val)
             rect = (sx - BAR / 2, syb, BAR, sya - syb)
         oid = f"pwb_{cover}" if cover else None
-        o.obj(*rect, C_FIX, radius=BAR // 2, oid=oid, preview=0x7CC8FF if (cover and PREVIEW_ON) else C_FIX,
+        o.obj(*rect, C_FIX, radius=BAR // 2, oid=oid, preview=PAL["c_blue"] if (cover and PREVIEW_ON) else C_FIX,
               obstacle=True)
         if not cover:
             continue
@@ -406,6 +439,73 @@ def floor_view(n):
     for name, pos in f["labels"]:
         o.label(name, *P(*pos))
     return o, reg_lights, reg_covers
+
+
+GLOW_DIR = ROOT / "images" / "plano"
+GLOW_IMAGES = []       # (id, ficheiro) para a sección image: de plano_gen.yaml
+GLOW_RGB = (255, 214, 110)
+
+
+def glow(o, oid, cx, top, lw, end, up, down, clips=(), side="vertical"):
+    """Luz proxectada por un aplique: unha soa figura (imaxe PNG con transparencia) que sae da lámpada
+    (ancho lw, centrada en cx; a lámpada vai de top a top+lh) cara arriba (up px) e cara abaixo (down px),
+    abríndose ata o ancho end e rematando en curva. É máis intensa xunto á lámpada e esvaece cara fóra.
+    clips: rectángulos de pantalla (x, y, w, h) onde a luz non pinta (as ventás). Só se ve acesa
+    (estado CHECKED: opa 0 → 100 %). side="vertical" (fachadas) ou "up"/"down" (só un lado, plantas)."""
+    from PIL import Image, ImageDraw, ImageFilter
+    SS = 2
+    pad = 4
+    x0, y0 = cx - end / 2 - pad, top - up - pad
+    W, H = end + 2 * pad, up + down + 2 * pad
+    big = Image.new("L", (round(W * SS), round(H * SS)), 0)
+    d = ImageDraw.Draw(big)
+
+    def Q(x, y):
+        return ((x - x0) * SS, (y - y0) * SS)
+
+    # Luz suave: cada píxel recibe un brillo que se apaga poco a poco al alejarse de la lámpara
+    # (a lo largo) y del eje (a lo ancho); así sale una sola mancha difusa, sin bordes ni capas.
+    PEAK = 0.62                                       # brillo máximo, junto a la lámpara
+
+    def cone(y_from, length, sign):
+        if length <= 0:
+            return
+        px = big.load()
+        yl = Q(0, y_from)[1]
+        for j in range(big.height):
+            dy = (j - yl) * sign / SS                 # distancia desde la lámpara hacia fuera
+            if dy < 0 or dy > length:
+                continue
+            t = dy / length
+            half = (lw + (end * 0.95 - lw) * min(1, t * 3) ** 0.5) / 2   # se abre enseguida: óvalo
+            along = (1 - t) ** 0.9
+            for i in range(big.width):
+                u = abs((i / SS + x0) - cx) / half
+                if u >= 1:
+                    continue
+                v = round(255 * PEAK * along * (1 - u * u) ** 0.9)
+                if v > px[i, j]:
+                    px[i, j] = v
+
+    if side in ("vertical", "up"):
+        cone(top, up, -1)
+    if side in ("vertical", "down"):
+        cone(top, down, +1)
+    big = big.filter(ImageFilter.GaussianBlur(SS * 2))
+    for (rx, ry, rw, rh) in clips:
+        ImageDraw.Draw(big).rectangle((*Q(rx - 1, ry - 1), *Q(rx + rw + 1, ry + rh + 1)), fill=0)
+    alpha = big.resize((round(W), round(H)), Image.LANCZOS)
+    img = Image.new("RGBA", alpha.size, GLOW_RGB + (0,))
+    img.putalpha(alpha)
+    GLOW_DIR.mkdir(parents=True, exist_ok=True)
+    path = GLOW_DIR / f"{oid}.png"
+    img.save(path)
+    GLOW_IMAGES.append((f"gimg_{oid}", f"images/plano/{oid}.png"))
+    o.yaml.append(f"- image:\n    id: {oid}\n    src: gimg_{oid}\n    x: {round(x0) - BOX_X}\n    y: {round(y0) - BOX_Y}\n"
+                  f"    opa: TRANSP\n    clickable: false\n    checked:\n      opa: COVER\n")
+    if PREVIEW_ON:
+        o.shapes.append(("img", (round(x0), round(y0)), img))
+    return [oid]
 
 
 # ── Fachadas ──
@@ -438,21 +538,45 @@ def facade_view(i):
     for pts in fd["thin"]:
         o.line([P(*p) for p in pts], 2, C_FIX)
     for a, b, c, d in fd["doors"]:
-        o.obj(*R(a, b, c, d), 0x232A35, radius=2, border=(2, C_LINE), obstacle=True)
+        o.obj(*R(a, b, c, d), PAL["c_plan_box"], radius=2, border=(2, C_LINE), obstacle=True)
         o.line([P(a + 27, b + 17), P(a + 27, d - 17)], 3, C_FRAME)
     reg_lights, reg_covers = {}, {}
+    # Ventás do soto (sen persiana nin luz): primeiro, para que a luz dos apliques quede por riba
+    for cover, light, (a, b, c, d), name, kind in fd["windows"]:
+        if kind == "dark":
+            o.obj(*R(a, b, c, d), C_GLASS_DARK, radius=2, border=(3 if (c - a) * k > 30 else 2, C_FRAME),
+                  obstacle=True)
+    # Apliques exteriores (antes que as ventás, para que os botóns queden por riba da luz):
+    # lámpada na parede, luz cara arriba e cara abaixo (non pinta as ventás) e zona táctil
+    clips = [R(a, b, c, d) for _, _, (a, b, c, d), _, _ in fd["windows"]] + [R(*r) for r in fd.get("clip", [])]
+    for e_i, (px, py, size, up, down, *lt) in enumerate(fd["ext"]):
+        light = lt[0] if lt else L.exterior
+        lamp_w = lt[1] if len(lt) > 1 else None          # ancho da lámpada en px da foto (a da entrada)
+        cx, cy = P(px, py)
+        lw = lamp_w * k if lamp_w else 14
+        lh = max(5, 13 * k)
+        ids = glow(o, f"pfh_{i}_{e_i}", cx, cy - lh / 2, lw, size * k, up * k, down * k, clips=clips)
+        lid = f"pfx_{i}_{e_i}"
+        o.obj(cx - lw / 2, cy - lh / 2, lw, lh, C_FIX, radius=2, oid=lid, extra=lit(),
+              preview=C_ON if PREVIEW_ON else C_FIX, obstacle=True)
+        tw = max(lw + 20, 46)
+        tap(o, f"pft_{i}_{e_i}", cx - tw / 2, cy - 24, tw, 48, LIGHTS[light])
+        reg_lights.setdefault(light, []).extend(ids + [lid])
     for w_i, (cover, light, (a, b, c, d), name, kind) in enumerate(fd["windows"]):
+        if kind == "dark":
+            continue
         x, y, w, h = R(a, b, c, d)
         inner = round(h) - 6
         extra, oid = "", None
         if light is not None:
             oid = f"pfg_{i}_{w_i}"
             extra += f"    checked:\n      bg_color: 0x{C_GLASS_ON:06X}\n"
-            reg_lights.setdefault(light, []).append(oid)
+            for l in (light if isinstance(light, tuple) else (light,)):
+                reg_lights.setdefault(l, []).append(oid)
         if cover:
             # Persiana: baja desde arriba; su alto lo fija panel::cover_refresh (100 - posición)
             slats = "".join(
-                f"          - obj: {{x: 0, y: {yy}, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER,"
+                f"          - obj: {{x: 0, y: {yy}, width: 100%, height: 2, bg_color: $c_floor_line, bg_opa: COVER,"
                 f" border_width: 0, radius: 0, pad_all: 0, clickable: false}}\n"
                 for yy in range(5, inner, 7))
             extra += (f"    widgets:\n      - obj:\n          id: pfb_{cover}\n          align: TOP_MID\n"
@@ -466,21 +590,11 @@ def facade_view(i):
         if PREVIEW_ON and cover:
             o.shapes.append(("rect", (round(x) + 3, round(y) + 3, round(w) - 6, round(inner * 0.4)), C_BLIND, 0, None))
         if cover:
+            name, dx = name if isinstance(name, tuple) else (name, 0)
             text = f"{name} · 100%"
             cw = text_size(text, "f_small")[0] + 26
-            o.chip(cover, x + w / 2, y + h + 9 + CHIP_H / 2, text, width=cw, facade=True)
+            o.chip(cover, x + w / 2 + dx, y + h + 9 + CHIP_H / 2, text, width=cw, facade=True)
             reg_covers[cover] = (f"pfc_{cover}", f"pfl_{cover}", f"pfb_{cover}", inner, name)
-    # Luces exteriores: farol en la pared con halo cuando está encendida
-    for e_i, (px, py) in enumerate(fd["ext"]):
-        cx, cy = P(px, py)
-        hid, lid = f"pfh_{i}_{e_i}", f"pfx_{i}_{e_i}"
-        o.obj(cx - 17, cy - 17, 34, 34, C_ON, radius=17, oid=hid,
-              extra="    checked:\n      bg_opa: 35%\n",
-              preview=0x5A4A20 if PREVIEW_ON else 0x161B22)
-        o.yaml[-1] = o.yaml[-1].replace("    bg_opa: COVER\n", "    bg_opa: TRANSP\n", 1)
-        o.obj(cx - 5, cy - 8, 10, 16, C_FIX, radius=3, oid=lid, extra=lit(),
-              preview=C_ON if PREVIEW_ON else C_FIX, obstacle=True)
-        reg_lights.setdefault(3, []).extend([hid, lid])
     return o, reg_lights, reg_covers
 
 
@@ -490,7 +604,7 @@ def preview(o, path, title, side_name=None):
     img = Image.new("RGB", (800, 480), (0x0E, 0x11, 0x16))
     d = ImageDraw.Draw(img)
     rgb = lambda c: ((c >> 16) & 255, (c >> 8) & 255, c & 255)
-    d.rectangle((0, 0, 83, 479), fill=rgb(0x0A0D11))
+    d.rectangle((0, 0, 83, 479), fill=rgb(PAL["c_bg_rail"]))
 
     def ctext(t, cy, fname, c, cx=138):
         w, h = text_size(t, fname)
@@ -499,19 +613,19 @@ def preview(o, path, title, side_name=None):
     for k, t in enumerate(["Piso 1", "Piso 2", "Fachada"]):
         y = 6 + k * 68
         on = t == title
-        d.rounded_rectangle((100, y, 175, y + 59), radius=14, fill=rgb(0x222A35 if on else 0x1A2029))
-        ctext(t, y + 30, "f_small", 0xF5B841 if on else 0xC9CED6)
-    d.rounded_rectangle((100, 212, 175, 383), radius=14, fill=rgb(0x171C24))
+        d.rounded_rectangle((100, y, 175, y + 59), radius=14, fill=rgb(PAL["c_tile_press"] if on else PAL["c_tile"]))
+        ctext(t, y + 30, "f_small", PAL["c_amber"] if on else PAL["c_text_soft"])
+    d.rounded_rectangle((100, 212, 175, 383), radius=14, fill=rgb(PAL["c_card"]))
     if title == "Piso 1":
-        ctext("1/3", 252, "f_body", 0xFFFFFF)
-        ctext("acesas", 274, "f_small", 0xB8BEC7)
+        ctext("1/3", 252, "f_body", PAL["c_white"])
+        ctext("acesas", 274, "f_small", PAL["c_text_sec"])
     elif side_name:
-        ctext(side_name[0], 252, "f_small", 0xFFFFFF)
-        ctext(side_name[1], 274, "f_small", 0xB8BEC7)
-    ctext("5/7", 332, "f_body", 0xFFFFFF)
-    ctext("abertas", 354, "f_small", 0xB8BEC7)
-    d.rounded_rectangle((100, 394, 175, 473), radius=16, fill=rgb(0x3D2E0F))
-    ctext("Exterior", 456, "f_small", 0xF5B841)
+        ctext(side_name[0], 252, "f_small", PAL["c_white"])
+        ctext(side_name[1], 274, "f_small", PAL["c_text_sec"])
+    ctext("5/7", 332, "f_body", PAL["c_white"])
+    ctext("abertas", 354, "f_small", PAL["c_text_sec"])
+    d.rounded_rectangle((100, 394, 175, 473), radius=16, fill=rgb(PAL["c_amber_bg"]))
+    ctext("Exterior", 456, "f_small", PAL["c_amber"])
     for sh in o.shapes:
         if sh[0] == "rect":
             (x, y, w, h), c, r, border = sh[1], sh[2], sh[3], sh[4]
@@ -520,13 +634,15 @@ def preview(o, path, title, side_name=None):
         elif sh[0] == "line":
             pts, wdt, c = sh[1], sh[2], sh[3]
             d.line(pts, fill=rgb(c), width=wdt, joint="curve")
+        elif sh[0] == "img":
+            img.paste(sh[2], sh[1], sh[2])
         elif sh[0] == "text":
             (x, y, w, h), text, fname, c = sh[1], sh[2], sh[3], sh[4]
             d.text((x, y), text, fill=rgb(c), font=font(fname))
     if side_name:
         for (x, y, w, h), t in zip(FAC_NAV, ("‹ Oeste", "Leste ›")):
-            d.rounded_rectangle((x, y, x + w - 1, y + h - 1), radius=19, fill=rgb(0x1A2029))
-            ctext(t, y + h / 2, "f_small", 0xF2F4F7, cx=x + w / 2)
+            d.rounded_rectangle((x, y, x + w - 1, y + h - 1), radius=19, fill=rgb(PAL["c_tile"]))
+            ctext(t, y + h / 2, "f_small", PAL["c_text"], cx=x + w / 2)
     img.save(path)
 
 
@@ -579,6 +695,9 @@ def check_overlaps(o, name):
 
 
 def build():
+    GLOW_IMAGES.clear()
+    for old in GLOW_DIR.glob("*.png") if GLOW_DIR.exists() else []:
+        old.unlink()
     regs = []
     views = []
 
@@ -588,28 +707,37 @@ def build():
 
     for n in (1, 2):
         o, lights, covers = floor_view(n)
-        (PKG / f"widgets/plano_piso{n}.yaml").write_text("".join(o.yaml))
+        (PKG / f"widgets/plano_piso{n}.yaml").write_text(paleta.name_colors("".join(o.yaml)))
         views.append((o, f"piso{n}", f"Piso {n}", None))
         reg_l(lights)
         for cover, (cid, lid, bid) in covers.items():
+            regs.append(f"panel::view_covers[{n - 1}].push_back({COVER_IDX[cover]});")
             regs.append(f"panel::cover_views[{COVER_IDX[cover]}].push_back("
                         f"{{panel::obj_of(id({cid})), panel::obj_of(id({lid})), panel::obj_of(id({bid})), nullptr, 0, \"\"}});")
     for i, fd in enumerate(FACADES):
+        regs.append(f'panel::FAC_NAME[{i}] = "{fd["name"]}"; panel::FAC_DIR[{i}] = "{fd["dir"]}"; '
+                    f'panel::FAC_SHORT[{i}] = "{fd["dir"].capitalize()}";')
         o, lights, covers = facade_view(i)
-        (PKG / f"widgets/plano_fachada_{i}.yaml").write_text("".join(o.yaml))
+        (PKG / f"widgets/plano_fachada_{i}.yaml").write_text(paleta.name_colors("".join(o.yaml)))
         views.append((o, f"fachada_{i}", "Fachada", (fd["name"], fd["dir"])))
         reg_l(lights)
         for cover, (cid, lid, blind, h, name) in covers.items():
+            regs.append(f"panel::view_covers[{2 + i}].push_back({COVER_IDX[cover]});")
             regs.append(f"panel::cover_views[{COVER_IDX[cover]}].push_back("
                         f"{{panel::obj_of(id({cid})), panel::obj_of(id({lid})), nullptr, panel::obj_of(id({blind})), {h}, \"{name} · \"}});")
     old = PKG / "widgets/plano_fachada.yaml"
     if old.exists():
         old.unlink()
     body = "\n".join("          " + r for r in regs)
+    imgs = "".join(f"  - platform: file\n    file: {f}\n    id: {i}\n    type: RGB565\n    transparency: alpha_channel\n"
+                   for i, f in GLOW_IMAGES)
     (PKG / "plano_gen.yaml").write_text(
         "# GENERADO por tools/gen_plano.py — no editar a mano\n"
-        "# Enlaza cada luz y persiana con sus elementos del plano (los actualiza panel_helpers.h)\n"
-        "script:\n  - id: plan_register\n    then:\n      - lambda: |-\n" + body + "\n")
+        "# Enlaza cada luz y persiana con sus elementos del plano (los actualiza panel_helpers.h) y apunta\n"
+        "# qué persianas hay en cada vista (panel::view_covers: 0 piso 1, 1 piso 2, 2–5 fachadas) y el nombre\n"
+        "# y la orientación de cada fachada (panel::FAC_NAME, FAC_DIR, FAC_SHORT)\n"
+        "script:\n  - id: plan_register\n    then:\n      - lambda: |-\n" + body + "\n"
+        "# Luz proxectada polos apliques (imaxes xeradas en images/plano/)\nimage:\n" + imgs)
     return views
 
 

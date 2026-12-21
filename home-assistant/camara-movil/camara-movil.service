@@ -1,0 +1,13 @@
+[Unit]
+Description=Vigilante de la cámara móvil (la busca por MAC y hace de puente para Home Assistant)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/camara-movil/camara_movil_watch.py
+Restart=always
+RestartSec=15
+MemoryMax=48M
+
+[Install]
+WantedBy=multi-user.target

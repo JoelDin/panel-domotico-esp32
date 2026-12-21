@@ -1,0 +1,176 @@
+{
+  "title": "Gasoil",
+  "views": [
+    {
+      "title": "Depósito",
+      "path": "deposito",
+      "icon": "mdi:barrel",
+      "type": "sections",
+      "max_columns": 3,
+      "sections": [
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Depósito de gasoil",
+              "icon": "mdi:barrel"
+            },
+            {
+              "type": "gauge",
+              "entity": "sensor.gasoil_nivel",
+              "name": "Nivel",
+              "min": 0,
+              "max": 100,
+              "needle": true,
+              "severity": {
+                "green": 25,
+                "yellow": 10,
+                "red": 0
+              },
+              "grid_options": {
+                "columns": 12
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.gasoil_litros",
+              "name": "Quedan"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.gasoil_dias_restantes",
+              "name": "Chega para"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.gasoil_altura",
+              "name": "Altura"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.tanque_gasoil_estado",
+              "name": "Estado"
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Consumo",
+              "icon": "mdi:fire"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.gasoil_consumo_do_dia",
+              "name": "Hoxe"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.gasoil_consumo_da_semana",
+              "name": "Esta semana"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.gasoil_media_semanal",
+              "name": "Media semanal"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.gasoil_consumido",
+              "name": "Total desde o inicio"
+            },
+            {
+              "type": "statistics-graph",
+              "title": "Consumo por semana",
+              "entities": [
+                {
+                  "entity": "sensor.gasoil_consumido",
+                  "name": "Litros"
+                }
+              ],
+              "stat_types": [
+                "change"
+              ],
+              "period": "week",
+              "days_to_show": 90,
+              "chart_type": "bar",
+              "grid_options": {
+                "columns": 12
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Histórico e axustes",
+              "icon": "mdi:chart-line"
+            },
+            {
+              "type": "history-graph",
+              "title": "Altura do gasoil (30 días)",
+              "hours_to_show": 720,
+              "entities": [
+                {
+                  "entity": "sensor.gasoil_altura",
+                  "name": "Altura"
+                }
+              ],
+              "grid_options": {
+                "columns": 12
+              }
+            },
+            {
+              "type": "entities",
+              "title": "Recheos e axustes",
+              "entities": [
+                {
+                  "type": "attribute",
+                  "entity": "sensor.gasoil_consumido",
+                  "attribute": "ultimo_recheo",
+                  "name": "Último recheo",
+                  "format": "datetime"
+                },
+                {
+                  "type": "attribute",
+                  "entity": "sensor.gasoil_consumido",
+                  "attribute": "litros_recheo",
+                  "name": "Litros do último recheo",
+                  "suffix": "L"
+                },
+                {
+                  "entity": "input_number.gasoil_litros_por_cm",
+                  "name": "Litros por cm"
+                },
+                {
+                  "entity": "input_number.gasoil_capacidade",
+                  "name": "Capacidade do depósito"
+                },
+                {
+                  "entity": "automation.gasoil_nivel_baixo",
+                  "name": "Avisos ao 10, 5 e 1 %"
+                },
+                {
+                  "entity": "automation.gasoil_recheo_detectado",
+                  "name": "Aviso de recheo"
+                },
+                {
+                  "entity": "automation.gasoil_medidor_sen_datos",
+                  "name": "Aviso se o medidor falla"
+                }
+              ],
+              "grid_options": {
+                "columns": 12
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

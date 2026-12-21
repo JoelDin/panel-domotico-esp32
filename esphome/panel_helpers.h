@@ -13,6 +13,15 @@
 
 namespace panel {
 
+// Paleta: los valores vienen de palette.yaml (global pal_ready, al arrancar). Magenta = color sin asignar.
+namespace pal {
+inline uint32_t BG = 0xFF00FF, BLACK = 0xFF00FF, BTN = 0xFF00FF, FIXTURE = 0xFF00FF, WHITE = 0xFF00FF,
+                TEXT = 0xFF00FF, TEXT_SOFT = 0xFF00FF, TEXT_SEC = 0xFF00FF, TEXT_DIM = 0xFF00FF,
+                TEXT_OFF = 0xFF00FF, AMBER = 0xFF00FF, AMBER_SOFT = 0xFF00FF, BLUE = 0xFF00FF,
+                BLUE_MID = 0xFF00FF, BLUE_CHIP = 0xFF00FF, BLUE_CHIP_OPEN = 0xFF00FF, ORANGE = 0xFF00FF,
+                GREEN = 0xFF00FF, RED = 0xFF00FF, RED_FLASH = 0xFF00FF, RED_CHIP = 0xFF00FF, HA = 0xFF00FF;
+}  // namespace pal
+
 // Historial circular de una magnitud (60 muestras = 2 h con muestreo cada 2 min)
 struct Spark {
   static constexpr int N = 60;
@@ -66,9 +75,9 @@ inline void draw(esphome::lvgl::LvLineType *line, const Spark &s, int w, int h) 
 
 // Páginas (mismo orden que en lvgl-ui.yaml). Las NAV_PAGES primeras tienen botón en la barra lateral.
 enum Page : uint8_t {
-  P_HOME, P_LIGHTS, P_COVERS, P_CLIMATE, P_CAMERAS, P_METRICS, P_PLAN, P_AUTOMATIONS, P_COVER_DETAIL, P_SLEEP
+  P_HOME, P_LIGHTS, P_COVERS, P_CLIMATE, P_CAMERAS, P_METRICS, P_PLAN, P_AUTOMATIONS, P_FUEL, P_PHOTOS, P_COVER_DETAIL, P_SLEEP
 };
-constexpr size_t NAV_PAGES = 8;
+constexpr size_t NAV_PAGES = 10;
 
 // Muestra la página idx y, si está en la barra lateral, marca su botón
 inline void go(esphome::lvgl::LvglComponent *lv, lv_obj_t *nav, size_t idx) {
@@ -77,46 +86,48 @@ inline void go(esphome::lvgl::LvglComponent *lv, lv_obj_t *nav, size_t idx) {
     lv_buttonmatrix_set_button_ctrl(nav, idx, LV_BUTTONMATRIX_CTRL_CHECKED);
 }
 
-// ── Persianas: tabla común para la página de detalle ──
-// CONFIGURACIÓN DE LA CASA: una fila por persiana (entidad de Home Assistant, nombre en pantalla y piso).
-// El índice de cada fila es el «idx» que se usa en panel-8048s070.yaml, lvgl-ui.yaml y tools/gen_plano.py.
+// ── Persianas: tabla común (la rellena cada persiana de devices.yaml al arrancar, ver cover.yaml) ──
+// CONFIGURACIÓN DE LA CASA: las persianas (entidad, nombre, piso, orientación y luz de su sala) están en devices.yaml.
 struct CoverInfo {
   const char *entity;
   const char *name;
   const char *floor;
+  int16_t facing;  // grados hacia donde mira la ventana (para el sol)
+  int8_t light;    // luz de la sala que se ve por la ventana (-1 = ninguna)
+  int8_t light2;   // segunda luz que se ve (-1 = ninguna)
 };
-inline const CoverInfo COVERS[] = {
-    {"cover.persiana_sala", "Salón", "PISO 1"},
-    {"cover.estor_ventanal", "Ventanal", "PISO 1 · SALÓN"},
-    {"cover.persiana_cocina", "Cociña", "PISO 1"},
-    {"cover.persiana_despacho", "Estudo", "PISO 1"},
-    {"cover.persiana_dormitorio", "Dormitorio", "PISO 1"},
-    {"cover.persiana_pasillo", "Pasillo", "PISO 1"},
-    {"cover.persiana_bano_blanco", "Baño", "PISO 1"},
-    {"cover.persiana_habitacion_principal", "Hab. principal", "PISO 2"},
-    {"cover.persiana_habitacion_1", "Hab. 1", "PISO 2"},
-    {"cover.persiana_habitacion_2", "Hab. 2", "PISO 2"},
-    {"cover.persiana_bano_arriba", "Baño arriba", "PISO 2"},
-};
-constexpr int N_COVERS = sizeof(COVERS) / sizeof(COVERS[0]);
+constexpr int MAX_COVERS = 16;
+inline CoverInfo COVERS[MAX_COVERS]{};
+inline int n_covers = 0;  // persianas registradas (índices 0..n_covers-1)
+// Sensores de cada persiana
+inline esphome::sensor::Sensor *cover_pos[MAX_COVERS]{};
+inline esphome::text_sensor::TextSensor *cover_state[MAX_COVERS]{};
 
-// Sensores de cada persiana (se registran al arrancar, ver on_boot)
-inline esphome::sensor::Sensor *cover_pos[N_COVERS]{};
-inline esphome::text_sensor::TextSensor *cover_state[N_COVERS]{};
+// Lo llama cada persiana de devices.yaml (global de cover.yaml) antes de que arranque nada
+inline bool cover_register(int i, const CoverInfo &info, esphome::sensor::Sensor *pos,
+                           esphome::text_sensor::TextSensor *state) {
+  if (i < 0 || i >= MAX_COVERS)
+    return false;
+  COVERS[i] = info;
+  cover_pos[i] = pos;
+  cover_state[i] = state;
+  n_covers = std::max(n_covers, i + 1);
+  return true;
+}
 
 inline float pos_of(int i) {
-  auto *s = (i >= 0 && i < N_COVERS) ? cover_pos[i] : nullptr;
+  auto *s = (i >= 0 && i < n_covers) ? cover_pos[i] : nullptr;
   return (s != nullptr && s->has_state()) ? s->state : NAN;
 }
 inline bool unavailable(int i) {
-  auto *t = (i >= 0 && i < N_COVERS) ? cover_state[i] : nullptr;
+  auto *t = (i >= 0 && i < n_covers) ? cover_state[i] : nullptr;
   return t != nullptr && t->has_state() && t->state == "unavailable";
 }
 
 // Estado legible ("Pechada", "Abriendo"…). Las persianas sin sensor de fin de carrera dan "unknown":
 // se deduce de la posición.
 inline std::string state_text(int i) {
-  auto *t = (i >= 0 && i < N_COVERS) ? cover_state[i] : nullptr;
+  auto *t = (i >= 0 && i < n_covers) ? cover_state[i] : nullptr;
   const std::string st = (t != nullptr && t->has_state()) ? t->state : "";
   if (st == "unavailable")
     return "Sen conexión";
@@ -146,15 +157,54 @@ inline std::string pct_text(int i) {
   return buf;
 }
 
+// Números con coma decimal (galego): 2.5 → "2,5"; NaN → "--"
+inline std::string num_text(float v) {
+  if (std::isnan(v))
+    return "--";
+  char b[16];
+  snprintf(b, sizeof(b), v >= 100 ? "%.0f" : "%.1f", v);
+  for (char *c = b; *c; c++)
+    if (*c == '.')
+      *c = ',';
+  return b;
+}
+// Lista "p:a|b|c" (prefixo p: para que HA a garde como texto) → {"a", "b", "c"}
+inline std::vector<std::string> split_list(const std::string &s, const char *prefix) {
+  std::vector<std::string> out;
+  const size_t pl = strlen(prefix);
+  if (s.compare(0, pl, prefix) != 0)
+    return out;
+  size_t a = pl;
+  while (a < s.size()) {
+    size_t b = s.find('|', a);
+    if (b == std::string::npos)
+      b = s.size();
+    if (b > a)
+      out.push_back(s.substr(a, b - a));
+    a = b + 1;
+  }
+  return out;
+}
+inline std::string litres_text(float v) { return std::isnan(v) ? std::string("--") : num_text(v) + " L"; }
+
 // Objeto LVGL de un id de ESPHome: los widgets simples ya son lv_obj_t*; líneas, botoneras… lo envuelven
 inline lv_obj_t *obj_of(lv_obj_t *o) { return o; }
 template<typename T> inline lv_obj_t *obj_of(T *w) { return w->obj; }
 
 // ── Plano: elementos que muestran luces y persianas (los enlaza el script plan_register, generado) ──
-// Luces: 0 salón·cociña, 1 pasillo, 2 mesa do estudo, 3 exteriores
-constexpr int N_LIGHTS = 4;
-inline std::vector<lv_obj_t *> light_objs[N_LIGHTS];
-inline bool light_on[N_LIGHTS]{};
+// Luces (las registra cada luz de devices.yaml al arrancar, ver light.yaml)
+constexpr int MAX_LIGHTS = 16;
+inline std::vector<lv_obj_t *> light_objs[MAX_LIGHTS];
+inline bool light_on[MAX_LIGHTS]{};
+inline bool light_interior[MAX_LIGHTS]{};  // cuenta en el resumen "luces acesas" del piso 1
+inline int n_lights = 0;
+inline bool light_register(int i, bool interior) {
+  if (i < 0 || i >= MAX_LIGHTS)
+    return false;
+  light_interior[i] = interior;
+  n_lights = std::max(n_lights, i + 1);
+  return true;
+}
 
 // Una persiana en una vista: botón con el %, su texto, la ventana sobre la pared (plantas)
 // o la persiana dibujada que baja (fachada, alto = blind_h al estar pechada)
@@ -166,33 +216,33 @@ struct CoverView {
   int16_t blind_h;
   const char *prefix;
 };
-inline std::vector<CoverView> cover_views[N_COVERS];
+inline std::vector<CoverView> cover_views[MAX_COVERS];
 
 // Vista del plano (0 piso 1, 1 piso 2, 2 fachada), lado de la fachada que se ve y resumen en la columna
 inline int plan_view = 0;
 inline int fac_side = 0;
-// Fachadas, en el orden en que gira ▶ (el mismo que FACADES en tools/gen_plano.py).
-// CASA DE EJEMPLO: principal al sur, lateral este, trasera al norte y lateral oeste. Cámbialo para tu casa.
-inline const char *const FAC_NAME[4] = {"Principal", "Lateral", "Traseira", "Lateral"};
-inline const char *const FAC_DIR[4] = {"sur", "leste", "norte", "oeste"};
-inline const char *const FAC_SHORT[4] = {"Sur", "Leste", "Norte", "Oeste"};
+// Fachadas en el orden en que gira ▶: nombre, orientación y nombre corto para los botones ◀ ▶. Los rellena
+// plan_register (plano_gen.yaml), que los genera tools/gen_plano.py desde FACADES
+inline const char *FAC_NAME[4] = {"", "", "", ""};
+inline const char *FAC_DIR[4] = {"", "", "", ""};
+inline const char *FAC_SHORT[4] = {"", "", "", ""};
 inline lv_obj_t *fac_views[4]{};
 inline lv_obj_t *fac_prev_lbl = nullptr, *fac_next_lbl = nullptr;
 // Resumen: grupos de la columna (luces, lado de la fachada, persianas) y sus textos
 inline lv_obj_t *sum_light_box = nullptr, *sum_light_val = nullptr, *sum_cover_box = nullptr, *sum_cover_val = nullptr;
 inline lv_obj_t *sum_side_box = nullptr, *sum_side_name = nullptr, *sum_side_dir = nullptr;
-// Persianas de cada vista: piso 1, piso 2 y las cuatro fachadas
-inline const int8_t VIEW_COVERS[6][8] = {{0, 1, 2, 3, 4, 5, 6, -1}, {7, 8, 9, 10, -1}, {1, 8, 9, -1},
-                                         {3, 4, -1},                {10, 7, 5, -1},   {6, 2, 0, -1}};
+// Persianas de cada vista: piso 1, piso 2 y las cuatro fachadas (las rellena plan_register, generado)
+constexpr int N_PLAN_VIEWS = 6;
+inline std::vector<int8_t> view_covers[N_PLAN_VIEWS];
 
 inline void plan_summary() {
   if (sum_cover_val == nullptr)
     return;
   const int v = plan_view < 2 ? plan_view : 2 + fac_side;
   int open = 0, total = 0;
-  for (int k = 0; k < 8 && VIEW_COVERS[v][k] >= 0; k++) {
+  for (int c : view_covers[v]) {
     total++;
-    const float p = pos_of(VIEW_COVERS[v][k]);
+    const float p = pos_of(c);
     if (!std::isnan(p) && p > 1)
       open++;
   }
@@ -203,10 +253,14 @@ inline void plan_summary() {
   // en el piso 2 solo hay persianas y su grupo queda centrado en la tarjeta
   lv_obj_t *top = nullptr;
   if (plan_view == 0) {
-    int on = 0;
-    for (int i = 0; i < 3; i++)
+    int on = 0, interior = 0;
+    for (int i = 0; i < n_lights; i++) {
+      if (!light_interior[i])
+        continue;
+      interior++;
       on += light_on[i] ? 1 : 0;
-    snprintf(b, sizeof(b), "%d/3", on);
+    }
+    snprintf(b, sizeof(b), "%d/%d", on, interior);
     lv_label_set_text(sum_light_val, b);
     top = sum_light_box;
   } else if (plan_view == 2) {
@@ -253,10 +307,6 @@ inline void fac_gesture_cb(lv_event_t *e) {
 }
 
 // ── Detalle de persiana: ventana dibujada (cristal + persiana que baja) y tarjeta del sol ──
-// Hacia dónde mira la ventana de cada persiana (grados: 0 norte, 90 este, 180 sur, 270 oeste), en el orden de COVERS,
-// y luz de la sala de cada ventana (-1 = sin luz). Valores de la casa de ejemplo: cámbialos para tu casa.
-inline const int16_t COVER_FACING[N_COVERS] = {90, 180, 90, 270, 270, 0, 270, 0, 180, 180, 90};
-inline const int8_t COVER_LIGHT[N_COVERS] = {0, 0, 0, 2, -1, 1, -1, -1, -1, -1, -1};
 inline int detail = -1;
 inline lv_obj_t *cd_glass = nullptr, *cd_blind = nullptr;
 inline int16_t cd_blind_max = 360;   // alto de la persiana pechada (interior de la ventana)
@@ -273,8 +323,9 @@ inline void detail_blind(float p) {
 inline void detail_glass() {
   if (cd_glass == nullptr)
     return;
-  const int l = (detail >= 0 && detail < N_COVERS) ? COVER_LIGHT[detail] : -1;
-  if (l >= 0 && light_on[l])
+  const int l = (detail >= 0 && detail < n_covers) ? COVERS[detail].light : -1;
+  const int l2 = (detail >= 0 && detail < n_covers) ? COVERS[detail].light2 : -1;
+  if ((l >= 0 && light_on[l]) || (l2 >= 0 && light_on[l2]))
     lv_obj_add_state(cd_glass, LV_STATE_CHECKED);
   else
     lv_obj_remove_state(cd_glass, LV_STATE_CHECKED);
@@ -282,11 +333,15 @@ inline void detail_glass() {
 
 // Luz encendida/apagada: marca (estado CHECKED) sus salas, lámparas y botones del plano
 inline void set_light(int i, bool on) {
-  if (i < 0 || i >= N_LIGHTS)
+  if (i < 0 || i >= n_lights)
     return;
   light_on[i] = on;
   for (auto *o : light_objs[i]) {
-    if (on)
+    // Un elemento pode ser de varias luces (a ventá da cociña: teito e mesa): acendido se o está algunha
+    bool lit = on;
+    for (int j = 0; j < n_lights && !lit; j++)
+      lit = light_on[j] && std::find(light_objs[j].begin(), light_objs[j].end(), o) != light_objs[j].end();
+    if (lit)
       lv_obj_add_state(o, LV_STATE_CHECKED);
     else
       lv_obj_remove_state(o, LV_STATE_CHECKED);
@@ -297,20 +352,20 @@ inline void set_light(int i, bool on) {
 
 // Persiana: % en sus botones, color de la ventana y persiana dibujada en la fachada
 inline void cover_refresh(int i) {
-  if (i < 0 || i >= N_COVERS)
+  if (i < 0 || i >= n_covers)
     return;
   const float p = pos_of(i);
   const bool off = unavailable(i);
-  uint32_t bar = 0x4A5260, chip = 0x262E3A;
+  uint32_t bar = pal::FIXTURE, chip = pal::BTN;
   if (off) {
-    bar = 0xFF6B6B;
-    chip = 0x4A2328;
+    bar = pal::RED;
+    chip = pal::RED_CHIP;
   } else if (!std::isnan(p) && p >= 99) {
-    bar = 0x7CC8FF;
-    chip = 0x1F4E6E;
+    bar = pal::BLUE;
+    chip = pal::BLUE_CHIP_OPEN;
   } else if (!std::isnan(p) && p > 1) {
-    bar = 0x4C9AD0;
-    chip = 0x23405A;
+    bar = pal::BLUE_MID;
+    chip = pal::BLUE_CHIP;
   }
   char pct[8];
   if (off)
@@ -381,9 +436,9 @@ inline const char *dir_name(int facing) {
 inline lv_obj_t *sun_icon = nullptr, *sun_title = nullptr, *sun_face = nullptr, *sun_pos = nullptr,
                 *sun_cloud = nullptr, *sun_next = nullptr;
 inline void sun_card(time_t now, float clouds) {
-  if (sun_title == nullptr || detail < 0 || detail >= N_COVERS)
+  if (sun_title == nullptr || detail < 0 || detail >= n_covers)
     return;
-  const int facing = COVER_FACING[detail];
+  const int facing = COVERS[detail].facing;
   char b[64];
   snprintf(b, sizeof(b), "Fachada %s (%d°)", dir_name(facing), facing);
   lv_label_set_text(sun_face, b);
@@ -401,15 +456,15 @@ inline void sun_card(time_t now, float clouds) {
   const char *icon, *title;
   uint32_t color;
   if (el < -0.83f) {
-    icon = "\U000F0594", title = "É de noite", color = 0x8A93A0;
+    icon = "\U000F0594", title = "É de noite", color = pal::TEXT_DIM;
   } else if (!on) {
-    icon = "\U000F05A8", title = "Non lle dá o sol agora", color = 0xB8BEC7;
+    icon = "\U000F05A8", title = "Non lle dá o sol agora", color = pal::TEXT_SEC;
   } else if (!std::isnan(clouds) && clouds >= 80) {
-    icon = "\U000F0590", title = "Sol tapado polas nubes", color = 0xC9CED6;
+    icon = "\U000F0590", title = "Sol tapado polas nubes", color = pal::TEXT_SOFT;
   } else if (!std::isnan(clouds) && clouds >= 50) {
-    icon = "\U000F0595", title = "Dálle o sol a ratos", color = 0xE8C060;
+    icon = "\U000F0595", title = "Dálle o sol a ratos", color = pal::AMBER_SOFT;
   } else {
-    icon = "\U000F0599", title = "Dálle o sol agora", color = 0xF5B841;
+    icon = "\U000F0599", title = "Dálle o sol agora", color = pal::AMBER;
   }
   lv_label_set_text(sun_icon, icon);
   lv_obj_set_style_text_color(sun_icon, lv_color_hex(color), LV_PART_MAIN);
@@ -445,11 +500,56 @@ inline void sun_card(time_t now, float clouds) {
 // ── Consumo (medidor Tuya, en kW) ──
 // Cuando la WiFi de la Pi o el medidor se reconectan, HA deja la potencia en "unknown" unos minutos
 // hasta que el medidor vuelve a enviarla: se mantiene el último valor en gris en vez de mostrar "nan".
+// Límites de consumo (W). Valores por defecto: substitutions consumo_maximo_w / consumo_aviso_w (global
+// pw_defaults en ha-data.yaml); luego los cambia HA (input_number.consumo_maximo / consumo_aviso).
+inline float pw_max_w = NAN;    // máximo de la casa: escala de los arcos y "lo que queda"
+inline float pw_alarm_w = NAN;  // aviso a pantalla completa con destellos
+constexpr float PW_REARM_MARGIN_W = 300.0f;  // el aviso se rearma al bajar esto por debajo del umbral
+inline float pw_amber_w() { return pw_max_w * 0.5f; }  // ámbar desde la mitad
+inline float pw_red_w() { return pw_max_w * 0.8f; }    // rojo desde el 80 %
+inline float pw_rearm_w() { return pw_alarm_w - PW_REARM_MARGIN_W; }
+// Aplica un máximo nuevo a los arcos (escala) y a la etiqueta del extremo del arco de Métricas
+inline void pw_limits_apply(lv_obj_t *arc_metrics, lv_obj_t *arc_sleep, lv_obj_t *max_lbl) {
+  const int32_t m = (int32_t) lroundf(pw_max_w);
+  lv_arc_set_range(arc_metrics, 0, m);
+  lv_arc_set_range(arc_sleep, 0, m);
+  char b[16];
+  snprintf(b, sizeof(b), "%ld W", (long) m);
+  lv_label_set_text(max_lbl, b);
+}
+inline std::string alarm_msg() {
+  char b[96];
+  snprintf(b, sizeof(b), "O máximo da casa son %.0f W: poden saltar os plomos. Apaga algún aparato.", pw_max_w);
+  return b;
+}
+inline uint32_t pw_color(float w, bool fresh) {
+  return !fresh ? pal::TEXT_OFF : (w >= pw_red_w() ? pal::RED : (w >= pw_amber_w() ? pal::AMBER : pal::GREEN));
+}
+// "1,2 kW": un decimal, redondeado (2,55 → 2,6 y no 2,5 por el float), coma decimal
+inline void kw_text(char *b, size_t n, const char *prefix, float w) {
+  if (!std::isfinite(w)) {
+    snprintf(b, n, "%s-- kW", prefix);
+    return;
+  }
+  snprintf(b, n, "%s%.1f kW", prefix, lroundf(w / 100.0f) / 10.0f);
+  for (char *ch = b; *ch; ch++)
+    if (*ch == '.')
+      *ch = ',';
+}
+
+inline std::string alarm_text(float w) {
+  char b[40];
+  snprintf(b, sizeof(b), "Consumo moi alto: %.0f W", w);
+  return b;
+}
+
 inline float power_last = NAN;
+inline bool power_fresh = false;
 inline void power_show(float kw, lv_obj_t *home_lbl, lv_obj_t *big_lbl, lv_obj_t *arc, lv_obj_t *free_lbl) {
   const bool fresh = !std::isnan(kw);
   if (fresh)
     power_last = kw;
+  power_fresh = fresh;
   const float v = power_last;
   char b[40];
   if (std::isnan(v)) {
@@ -464,20 +564,63 @@ inline void power_show(float kw, lv_obj_t *home_lbl, lv_obj_t *big_lbl, lv_obj_t
   lv_label_set_text(home_lbl, b);
   snprintf(b, sizeof(b), "%.0f", w);
   lv_label_set_text(big_lbl, b);
-  lv_arc_set_value(arc, (int32_t) std::clamp(w, 0.0f, 3000.0f));
+  lv_arc_set_value(arc, (int32_t) std::clamp(w, 0.0f, pw_max_w));
   // Verde hasta la mitad, ámbar hasta el 80 % y rojo a partir de ahí; gris si es un valor antiguo
-  const uint32_t c = !fresh ? 0x6B7380 : (w >= 2400 ? 0xFF6B6B : (w >= 1500 ? 0xF5B841 : 0x8BD17C));
-  lv_obj_set_style_arc_color(arc, lv_color_hex(c), LV_PART_INDICATOR);
-  lv_obj_set_style_text_color(big_lbl, lv_color_hex(fresh ? 0xFFFFFF : 0x8A93A0), LV_PART_MAIN);
-  lv_obj_set_style_text_color(home_lbl, lv_color_hex(fresh ? 0xFFFFFF : 0x8A93A0), LV_PART_MAIN);
+  lv_obj_set_style_arc_color(arc, lv_color_hex(pw_color(w, fresh)), LV_PART_INDICATOR);
+  lv_obj_set_style_text_color(big_lbl, lv_color_hex(fresh ? pal::WHITE : pal::TEXT_DIM), LV_PART_MAIN);
+  lv_obj_set_style_text_color(home_lbl, lv_color_hex(fresh ? pal::WHITE : pal::TEXT_DIM), LV_PART_MAIN);
   if (fresh)
-    snprintf(b, sizeof(b), "Dispoñible %.1f kW", std::max(0.0f, 3.0f - v));
+    kw_text(b, sizeof(b), "Dispoñible ", std::max(0.0f, pw_max_w - w));
   else
     snprintf(b, sizeof(b), "Sen datos: último valor");
-  for (char *ch = b; *ch; ch++)
-    if (*ch == '.')
-      *ch = ',';
   lv_label_set_text(free_lbl, b);
+}
+
+// Pantalla de reposo: consumo actual y lo que queda hasta el máximo. Velocímetro como el de Métricas: se
+// llena con lo consumido (el hueco hasta el final es lo que queda) y cambia de color igual; gris si es antiguo.
+inline void sleep_power_show(lv_obj_t *arc, lv_obj_t *icon, lv_obj_t *now_lbl, lv_obj_t *free_lbl) {
+  const float v = power_last;
+  char b[32];
+  if (std::isnan(v)) {
+    lv_arc_set_value(arc, 0);
+    lv_label_set_text(now_lbl, "--");
+    lv_label_set_text(free_lbl, "Sen datos");
+    lv_obj_set_style_text_color(free_lbl, lv_color_hex(pal::TEXT_OFF), LV_PART_MAIN);
+    lv_obj_set_style_text_color(icon, lv_color_hex(pal::TEXT_OFF), LV_PART_MAIN);
+    return;
+  }
+  const float w = v * 1000.0f;
+  const float left = std::clamp(pw_max_w - w, 0.0f, pw_max_w);
+  lv_arc_set_value(arc, (int32_t) std::clamp(w, 0.0f, pw_max_w));
+  const uint32_t c = pw_color(w, power_fresh);
+  lv_obj_set_style_arc_color(arc, lv_color_hex(c), LV_PART_INDICATOR);
+  lv_obj_set_style_text_color(icon, lv_color_hex(c), LV_PART_MAIN);
+  lv_obj_set_style_text_color(free_lbl, lv_color_hex(c), LV_PART_MAIN);
+  lv_obj_set_style_text_color(now_lbl, lv_color_hex(power_fresh ? pal::WHITE : pal::TEXT_DIM), LV_PART_MAIN);
+  snprintf(b, sizeof(b), "%.0f", w);
+  lv_label_set_text(now_lbl, b);
+  kw_text(b, sizeof(b), "Quedan ", left);
+  lv_label_set_text(free_lbl, b);
+}
+
+// Aviso de consumo alto: la placa no tiene altavoz ni zumbador, así que llama la atención con destellos a
+// pantalla completa (fondo del aviso) mientras está visible. Ritmo ~1,4 Hz (color / oscuro), por debajo de
+// los 3 destellos/s que se consideran seguros para personas fotosensibles.
+inline int pw_flash_step = 0;
+inline void pw_flash(lv_obj_t *overlay, lv_obj_t *card) {
+  if (lv_obj_has_flag(overlay, LV_OBJ_FLAG_HIDDEN)) {
+    pw_flash_step = 0;
+    return;
+  }
+  const uint32_t COLORS[] = {pal::WHITE, pal::RED_FLASH, pal::WHITE, pal::AMBER, pal::WHITE, pal::HA};
+  const int n = sizeof(COLORS) / sizeof(COLORS[0]);
+  const bool lit = (pw_flash_step % 2) == 0;
+  const uint32_t c = COLORS[(pw_flash_step / 2) % n];
+  lv_obj_set_style_bg_color(overlay, lv_color_hex(lit ? c : pal::BLACK), LV_PART_MAIN);
+  lv_obj_set_style_bg_opa(overlay, lit ? LV_OPA_COVER : LV_OPA_70, LV_PART_MAIN);
+  // El borde de la tarjeta también parpadea (rojo / blanco) para que se vea desde lejos
+  lv_obj_set_style_border_color(card, lv_color_hex(lit ? pal::RED : pal::WHITE), LV_PART_MAIN);
+  pw_flash_step++;
 }
 
 // Fecha en gallego: "xoves, 15 de outubro"

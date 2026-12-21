@@ -1,8 +1,10 @@
 # Panel domótico con ESP32 + Home Assistant
 
 Panel táctil de pared de 7" para controlar la casa **en local, sin depender de la nube**: luces, persianas,
-deshumidificador, consumo eléctrico, tiempo y un **plano interactivo** de la vivienda (plantas y fachadas) en
-el que cada luz y cada persiana aparecen en su sitio real.
+deshumidificador, calefacción, consumo eléctrico (con aviso antes de que salten los plomos), depósito de
+gasoil, una cámara, fotos, tiempo y un **plano interactivo** de la vivienda (plantas y fachadas) en el que cada
+luz y cada persiana aparecen en su sitio real. La misma interfaz se ve también en el móvil, dentro de Home
+Assistant.
 
 - **Cerebro:** Home Assistant en Docker sobre una Raspberry Pi.
 - **Panel:** placa Sunton **ESP32-8048S070C** (ESP32-S3, pantalla 800×480 con táctil capacitivo GT911)
@@ -44,12 +46,17 @@ el que cada luz y cada persiana aparecen en su sitio real.
    acción de HA (`light.toggle`, `cover.set_cover_position`…).
 3. **La interfaz** está hecha con LVGL. Las páginas y sus widgets se describen en YAML
    (`esphome/packages/lvgl-ui.yaml`), y la lógica que no cabe en YAML está en C++ (`esphome/panel_helpers.h`):
-   tabla de persianas, textos de estado, mini-gráficas, navegación, plano y cálculo del sol.
+   registro de luces y persianas, textos de estado, mini-gráficas, consumo, navegación, plano y cálculo del sol.
+   **Nada se escribe dos veces**: los aparatos están solo en `esphome/devices.yaml` y los colores solo en
+   `esphome/palette.yaml`; de ahí los sacan la pantalla, el generador del plano y el panel web.
 4. **El plano no se dibuja a mano**: `esphome/tools/gen_plano.py` lee las medidas de la casa (salas, puertas,
    ventanas, luces) y genera los widgets LVGL de cada planta y de cada fachada, más un script que enlaza cada
    luz y cada persiana con sus elementos. Además comprueba que ningún texto o botón se solape con otro.
 5. **El sol se calcula en el propio panel** (fórmulas de la NOAA) a partir de las coordenadas de la casa. Con
    la orientación de cada ventana, el detalle de una persiana dice si le da el sol ahora y hasta qué hora.
+6. **Panel web**: `home-assistant/panel-web/www/casa-panel.js` es una tarjeta de Home Assistant que repite la
+   interfaz del panel para verla en el móvil. Sus datos (colores, aparatos, plano) los genera
+   `home-assistant/panel-web/build_plan.py` a partir de los mismos ficheros que la pantalla.
 
 ### Páginas del panel
 
@@ -58,13 +65,15 @@ el que cada luz y cada persiana aparecen en su sitio real.
 | **Inicio** | Saludo y fecha, tiempo y consumo, las habitaciones con aparatos y accesos rápidos |
 | **Luces** | Una tarjeta por luz, más *encender todas* y *apagar todas* |
 | **Persianas** | Todas las persianas por piso, más *subir*, *parar* y *bajar todas* |
-| **Clima** | Deshumidificador: humedad actual y objetivo, aviso de depósito lleno, velocidad y encendido |
-| **Cámaras** | Hueco preparado para cámaras (pendiente) |
-| **Métricas** | Temperatura, humedad, consumo y sol, con gráficas de las últimas 2 h. Arco de consumo frente a la potencia contratada, con aviso a pantalla completa si se acerca al límite |
+| **Clima** | Dos pestañas. Deshumidificador: humedad actual y objetivo, modo, aviso de depósito lleno, velocidad y encendido. Calefacción: temperatura y consigna de cada zona |
+| **Cámaras** | Un móvil viejo como cámara (IP Webcam): imagen cada 2 s, la habitación donde está (con su luz y su persiana) y la batería del móvil |
+| **Métricas** | Temperatura, humedad, consumo y sol, con gráficas de las últimas 2 h. Velocímetro de consumo hasta el máximo de la casa (verde, ámbar desde la mitad y rojo desde el 80 %) con lo que queda. Al pasar del límite de aviso sale un aviso a pantalla completa con destellos de colores, porque la placa no tiene altavoz |
 | **Plano** | Plantas y las cuatro fachadas (se giran con ◀ ▶ o deslizando el dedo). Las salas se iluminan cuando su luz está encendida y cada ventana muestra su persiana. Tocar una sala enciende o apaga su luz |
 | **Automatizacións** | Interruptor del modo *Fora da casa* y su fase actual |
+| **Depósito** | Gasoil: depósito dibujado que se llena según el nivel, litros, consumo de la semana, media, días que quedan y barras de las últimas 7 semanas |
+| **Fotos** | Fotos guardadas en Home Assistant, de una en una: ◀ ▶, deslizando el dedo o solas cada 20 s |
 | *Detalle de persiana* | Ventana dibujada cuya persiana se arrastra con el dedo, botones 100/75/25/0 % y una tarjeta que dice si le da el sol |
-| *Reposo* | Tras 2 min sin tocarla: reloj, fecha, tiempo y una imagen. Al tocarla, vuelve a la interfaz |
+| *Reposo* | Tras 2 min sin tocarla: reloj, fecha, tiempo, consumo (velocímetro con lo que queda hasta el máximo) y una imagen. Al tocarla, vuelve a la interfaz |
 
 ### Automatizaciones (`home-assistant/automations.yaml`)
 
@@ -73,7 +82,8 @@ el que cada luz y cada persiana aparecen en su sitio real.
     sol (más bajadas con sol directo, a medias por la noche para que se vean las luces).
   - Luces: al anochecer se encienden y apagan al azar; de madrugada, de vez en cuando, una se enciende unos
     segundos.
-- **Aviso de consumo alto**: notificación al móvil si el consumo se acerca a la potencia contratada.
+- **Aviso de consumo alto**: notificación al móvil si el consumo pasa del límite de aviso durante 10 s.
+- **Deshumidificador**: aviso de depósito lleno (con recordatorios) y de avería.
 
 ### Vigilante de IP de Tuya (`home-assistant/tuya-ip-watch/`)
 
@@ -98,8 +108,8 @@ lo recarga. También mantiene entradas ARP fijas para los aparatos que no contes
 
 ## Adaptarlo a tu casa
 
-El panel viene configurado para la casa de ejemplo: **4 luces, 11 persianas, un medidor de consumo y un
-deshumidificador**. Para otra vivienda hay que decirle qué aparatos hay, cómo se llaman en Home Assistant y
+El panel viene configurado para la casa de ejemplo: **6 luces, 11 persianas, un medidor de consumo y un
+deshumidificador**, más las piezas opcionales del paso 12. Para otra vivienda hay que decirle qué aparatos hay, cómo se llaman en Home Assistant y
 cómo es la casa. Estos son los pasos, en orden.
 
 ### 1. Home Assistant en la Raspberry
@@ -142,41 +152,46 @@ Rellena `secrets.yaml` (**nunca se sube al repositorio**, está en `.gitignore`)
 - `api_key`: genera una con `openssl rand -base64 32`.
 - `ap_password`: contraseña de la WiFi de emergencia que crea el panel si no puede conectarse.
 - `latitude`/`longitude` y `home_lat`/`home_lon`: coordenadas **aproximadas** (con 1–2 decimales basta).
+- `camara_movil_auth`: solo si usas la cámara del móvil (paso 12).
 
 En `esphome/panel-8048s070.yaml`, en `substitutions`, cambia `home_name` y `signature` (los textos de la
-pantalla de reposo). La imagen de reposo es `esphome/images/casa.png`: puedes poner la que quieras.
+pantalla de reposo) y `ha_host` (la IP de la Raspberry). La imagen de reposo es `esphome/images/casa.png`:
+puedes poner la que quieras. Los colores están todos en `esphome/palette.yaml`.
 
-### 4. Las luces
+### 4 y 5. Las luces y las persianas: `esphome/devices.yaml`
 
-Cada luz tiene un **índice** (0, 1, 2…). En la casa de ejemplo: 0 salón·cocina, 1 pasillo, 2 estudio, 3 exteriores.
+Todos los aparatos se declaran **una sola vez**, en `esphome/devices.yaml`. Cada uno tiene un **índice**
+(0, 1, 2…, seguidos) y un id corto (`sala_cocina`, `hab1`…):
 
-| Dónde | Qué cambiar |
-|---|---|
-| `esphome/panel-8048s070.yaml` → `packages` | Una línea `l_<id>: !include packages/light.yaml` por luz, con su `idx`, su `entity` y su habitación de Inicio (`room`) |
-| `esphome/packages/lvgl-ui.yaml` → página *Luces* | Una tarjeta `widgets/light_tile.yaml` por luz (nombre, icono y posición) y las listas de *encender/apagar todas* |
-| `esphome/panel_helpers.h` | `N_LIGHTS` = número de luces |
-| `esphome/tools/gen_plano.py` | `LIGHTS`: índice → entidad |
+- **Luz**: su índice (`li_<id>`), su entidad (`l_<id>`) y una línea en `packages` con la habitación de Inicio que
+  se ilumina (`room`) y si cuenta como luz interior en el resumen del plano.
+- **Persiana**: su índice (`cv_<id>`), su entidad (`cve_<id>`), su nombre (`cvn_<id>`) y una línea en
+  `packages` con el piso, hacia dónde mira la ventana (`facing`, en grados: 0 norte, 90 este, 180 sur, 270
+  oeste; sirve para saber si le da el sol) y la luz de esa sala (`light`, `light2`; -1 si ninguna).
+  `cover_plan.yaml` si sale en la pantalla de inicio, `cover.yaml` si no.
 
-### 5. Las persianas
+De ahí salen los sensores de HA de cada aparato, su registro en C++ y los nombres que usan la interfaz
+(`$cv_hab1`, `$l_entrada`…), el generador del plano y el panel web. Después, en `esphome/packages/lvgl-ui.yaml`,
+coloca las tarjetas: una `widgets/light_tile.yaml` por luz en la página *Luces* y una `widgets/cover_card.yaml`
+por persiana en *Persianas*.
 
-Cada persiana también tiene un **índice**, que es su fila en la tabla `COVERS` de `esphome/panel_helpers.h`.
-
-| Dónde | Qué cambiar |
-|---|---|
-| `esphome/panel_helpers.h` → `COVERS` | Una fila por persiana: entidad de HA, nombre en pantalla y piso |
-| `esphome/panel_helpers.h` → `COVER_FACING` | Hacia dónde mira la ventana de cada persiana, en grados (0 norte, 90 este, 180 sur, 270 oeste). Sirve para saber si le da el sol |
-| `esphome/panel_helpers.h` → `COVER_LIGHT` | Qué luz ilumina la sala de esa ventana (-1 si ninguna) |
-| `esphome/panel-8048s070.yaml` → `packages` | Una línea `c_<id>` por persiana: `cover_plan.yaml` si sale en el plano de la planta, `cover.yaml` si no |
-| `esphome/panel-8048s070.yaml` → `on_boot` | Una línea `panel::cover_pos[i] = id(cpos_<id>); …` por persiana |
-| `esphome/packages/lvgl-ui.yaml` → página *Persianas* | Una tarjeta `widgets/cover_card.yaml` por persiana |
-| `esphome/tools/gen_plano.py` → `COVER_IDX` | id → índice |
+Antes de compilar, `python3 esphome/tools/comprobar.py` revisa que los índices sean únicos y seguidos, que
+todas las substitutions existan y que no haya colores sueltos fuera de la paleta.
 
 ### 6. Sensores
 
 En `esphome/packages/ha-data.yaml` y `esphome/packages/dehumidifier.yaml`, cambia los ids de las entidades por
 los tuyos: tiempo (`weather.forecast_casa`), consumo (`sensor.consumo_casa_potencia`, `_energia`, `_tension`) y
 deshumidificador. Si no tienes deshumidificador, quita el paquete `dehumidifier` de `panel-8048s070.yaml` y la
-página *Clima*. El límite del arco de consumo (3 kW) está en `lvgl-ui.yaml`, en la página *Métricas*.
+página *Clima*.
+
+**Límites de consumo**: copia `home-assistant/packages/consumo.yaml` a la carpeta `packages/` de HA (en
+`configuration.yaml`: `homeassistant: packages: !include_dir_named packages`). Crea dos ayudantes: *Consumo
+máximo da casa* (`input_number.consumo_maximo`, la potencia contratada en W) y *Aviso de consumo alto desde*
+(`input_number.consumo_aviso`). Ponles tu valor en HA: el panel, el panel web y la automatización los usan al
+momento. Hasta que HA se los manda, el panel usa `consumo_maximo_w` y `consumo_aviso_w` de
+`panel-8048s070.yaml`. Para probar el aviso: acción `esphome.panel_8048s070_probar_aviso_consumo` con
+`vatios: 3350`.
 
 ### 7. El plano de tu casa
 
@@ -197,8 +212,9 @@ cd esphome
 python3 tools/gen_plano.py --preview /tmp/plano     # genera el YAML y una vista previa PNG de cada vista
 ```
 
-Revisa las imágenes y corrige hasta que diga `sin solapes`. Por último, en `esphome/panel_helpers.h`, pon el
-nombre y la orientación de cada fachada en `FAC_NAME`, `FAC_DIR` y `FAC_SHORT`, en el mismo orden que `FACADES`.
+Revisa las imágenes y corrige hasta que diga `sin solapes`. El nombre (`name`) y la orientación (`dir`) de
+cada fachada se ponen en `FACADES`: de ahí los toman la pantalla y el panel web. Las luces se nombran por su id
+de `devices.yaml` (`L.pasillo_hab`). Si cambias el plano, ejecuta también `build_plan.py` (paso 12).
 
 Si tu casa tiene un solo piso, deja una sola planta en `FLOORS` y quita el botón *Piso 2* de la página *Plano*
 en `lvgl-ui.yaml`.
@@ -229,9 +245,9 @@ realice acciones de Home Assistant*: sin eso, los botones no hacen nada.
 1. Crea en HA un ayudante de tipo interruptor llamado `fora_da_casa` (Ajustes → Dispositivos y servicios →
    Ayudantes).
 2. En `home-assistant/automations.yaml`, cambia las entidades de luces y persianas por las tuyas, y la
-   orientación (`facing`) de cada persiana por la misma que pusiste en `COVER_FACING`.
-3. En el aviso de consumo, cambia `notify.mobile_app_o_meu_mobil` por el servicio de notificación de tu móvil
-   (aparece al instalar la app de Home Assistant), y el umbral si tu potencia contratada es otra.
+   orientación (`facing`) de cada persiana por la misma que pusiste en `devices.yaml`.
+3. Cambia `notify.mobile_app_o_meu_mobil` por el servicio de notificación de tu móvil (aparece al instalar la app
+   de Home Assistant). El umbral del aviso de consumo es `input_number.consumo_aviso` (paso 6).
 4. Copia el contenido al `automations.yaml` de HA y recarga las automatizaciones.
 
 `home-assistant/configuration-extra.yaml` tiene ajustes añadidos a mano al `configuration.yaml` de HA (por
@@ -253,6 +269,28 @@ En `/etc/tuya-ip-watch/` crea:
 
 Si la Raspberry no usa `wlan0`, cambia `IFACE` en el script. Después:
 `sudo systemctl enable --now tuya-ip-watch`.
+
+### 12. (Opcional) Panel web, gasoil, calefacción, cámara y fotos
+
+Cada pieza es independiente: si no la usas, quita su paquete de `panel-8048s070.yaml` y su página.
+
+- **Panel web** (`home-assistant/panel-web/`): copia `www/` a `config/www/casa-panel/` de HA, añádelo como
+  recurso `module` (`/local/casa-panel/casa-panel.js?v=1`) y crea un panel con la tarjeta
+  `custom:casa-panel-card`. Tras cambiar el plano, la paleta o los aparatos: `python3
+  home-assistant/panel-web/build_plan.py` (regenera `plan.json` y el bloque `XERADO` del JS) y sube el `?v=`.
+- **Gasoil** (`home-assistant/packages/gasoil.yaml`, panel `dashboards/gasoil.json`; en la pantalla,
+  `packages/fuel.yaml`): un medidor de nivel Tuya. HA filtra los ecos falsos, calcula litros (calibra
+  `input_number.gasoil_litros_por_cm` con un rellenado), consumo semanal y días que quedan, y avisa al móvil.
+- **Calefacción** (`home-assistant/rehau-adb/` y `packages/calefaccion.yaml`; en la pantalla,
+  `packages/heating.yaml`): para un termostato REHAU NEA Smart 2.0, cuya nube no deja entrar a HA. Lee la app
+  oficial en un móvil Android enchufado por USB a la Raspberry (ADB + `uiautomator`) y sirve los datos en JSON.
+- **Cámara** (`home-assistant/camara-movil/` y `packages/camara_movil.yaml`; en la pantalla,
+  `packages/camera.yaml`): un móvil viejo con IP Webcam. El servicio de la Raspberry lo busca por su MAC aunque
+  cambie de IP y le sirve las fotos al panel.
+- **Fotos** (`home-assistant/fotos-panel/`; en la pantalla, `packages/photos.yaml`): las fotos que subas a la
+  carpeta `fotos_panel` de Multimedia se convierten a QOI de 700×420 cada minuto y el panel las va mostrando.
+- **Deshumidificador DEV_17**: si es tu modelo, `home-assistant/tuya-local-devices/dev17_dehumidifier.yaml` es su
+  perfil para Tuya Local (cópialo en `custom_components/tuya_local/devices/`).
 
 ---
 
@@ -278,27 +316,36 @@ Si la Raspberry no usa `wlan0`, cambia `IFACE` en el script. Después:
 
 ```
 esphome/
-├── panel-8048s070.yaml     archivo principal: WiFi, API, OTA, selector de página y lista de aparatos
-├── panel_helpers.h         C++: tabla de persianas, textos, gráficas, navegación, plano y cálculo del sol
+├── panel-8048s070.yaml     archivo principal: WiFi, API, OTA, selector de página y límites de consumo por defecto
+├── devices.yaml            los aparatos: cada luz y persiana una vez (índice, entidad, nombre, orientación…)
+├── palette.yaml            los colores ($c_bg, $c_amber…; en C++, panel::pal::BG…)
+├── panel_helpers.h         C++: registro de aparatos, textos, gráficas, consumo, navegación, plano y sol
 ├── secrets.yaml.example    plantilla de secrets.yaml
-├── images/casa.png         imagen de la pantalla de reposo
+├── images/                 imagen de la pantalla de reposo (casa.png) y halos de las luces exteriores (plano/, generados)
 ├── tools/gen_plano.py      genera el plano (plantas y fachadas) a partir de las medidas de la casa
+├── tools/comprobar.py      revisa aparatos, paleta y substitutions antes de compilar
+├── tools/paleta.py, aparatos.py   leen palette.yaml y devices.yaml (para gen_plano.py y el panel web)
 └── packages/
     ├── display.yaml        pantalla RGB y retroiluminación
     ├── touch.yaml          táctil GT911
     ├── fonts.yaml          fuentes e iconos Material Design
-    ├── ha-data.yaml        datos que lee de HA: tiempo, consumo, sol, hora
-    ├── panel-logic.yaml    detalle de persiana, reposo, vistas del plano, fase de "Fora da casa"
+    ├── ha-data.yaml        datos que lee de HA: tiempo, consumo y sus límites, sol, hora
+    ├── panel-logic.yaml    detalle de persiana, reposo, vistas del plano, aviso de consumo, fase de "Fora da casa"
     ├── lvgl-ui.yaml        todas las páginas
-    ├── dehumidifier.yaml   deshumidificador
+    ├── dehumidifier.yaml, heating.yaml, fuel.yaml, camera.yaml, photos.yaml   páginas opcionales (paso 12)
     ├── light.yaml, cover.yaml, cover_plan.yaml   enlazan cada aparato de HA con sus elementos en pantalla
-    ├── plano_gen.yaml      (generado) enlaza luces y persianas con el plano
+    ├── plano_gen.yaml      (generado) enlaza luces y persianas con el plano; nombres de las fachadas
     └── widgets/            tarjetas reutilizables y vistas del plano (generadas)
 home-assistant/
 ├── docker-compose.yml      Home Assistant en Docker
-├── automations.yaml        "Fora da casa" y aviso de consumo
+├── automations.yaml        "Fora da casa", aviso de consumo y avisos del deshumidificador
 ├── configuration-extra.yaml ajustes añadidos a configuration.yaml
-└── tuya-ip-watch/          vigilante de IP de los aparatos Tuya
+├── packages/               consumo (límites), gasoil, calefacción y cámara del móvil
+├── panel-web/              el panel en el móvil (tarjeta de HA) y build_plan.py
+├── dashboards/             panel del gasoil
+├── tuya-ip-watch/          vigilante de IP de los aparatos Tuya
+├── camara-movil/, rehau-adb/, fotos-panel/   servicios de la Raspberry para la cámara, la calefacción y las fotos
+└── tuya-local-devices/     perfil de Tuya Local del deshumidificador
 carcasa/                    carcasa imprimible en 3D (STL + script que la genera)
 docs/img/                   vistas previas del plano
 ```

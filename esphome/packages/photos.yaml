@@ -1,0 +1,191 @@
+# Pestana Fotos: fotos importantes da obra e da casa, gardadas na Raspberry.
+# Súbense en Home Assistant (Multimedia → Fotos panel). O servizo fotos-panel da Pi adáptaas a 700x420
+# en QOI (www/fotos_panel/) e publica sensor.fotos_panel coa lista. QOI é sen perdas e rápido de
+# descomprimir no ESP32.
+# Cambia con ◀ ▶, deslizando o dedo sobre a foto ou soa cada 20 s mentres a pestana está aberta.
+# Mentres se ve unha, a seguinte xa se descarga noutra imaxe, así o cambio é inmediato.
+http_request:
+  timeout: 20s
+  verify_ssl: false
+  buffer_size_rx: 4096
+
+globals:
+  - id: ph_idx
+    type: int
+    initial_value: "0"
+  # URL da foto que se quere ver e da seguinte (a que se descarga por adiantado)
+  - id: ph_url
+    type: std::string
+  - id: ph_next_url
+    type: std::string
+  # Dúas imaxes: unha se ve e na outra descárgase a seguinte, así ao pasar xa está lista.
+  # Por cada unha: URL que ten (ou se está a descargar), se está a descargar e se está lista.
+  - id: ph_slot_url
+    type: std::array<std::string, 2>
+  - id: ph_busy
+    type: std::array<bool, 2>
+  - id: ph_ready
+    type: std::array<bool, 2>
+  - id: ph_shown
+    type: int
+    initial_value: "-1"
+
+image:
+  - platform: online_image
+    id: foto_a
+    url: http://$ha_host:8123/local/fotos_panel/
+    format: QOI
+    type: RGB565
+    # le de 8 kB en 8 kB (por defecto 64 kB dunha vez, e mentres o panel non responde)
+    buffer_size: 8192
+    placeholder: img_reposo
+    on_download_finished:
+      - lambda: "id(ph_busy)[0] = false; id(ph_ready)[0] = true;"
+      - script.execute: ph_sync
+    on_error:
+      - if:
+          condition:
+            # o erro só se mostra se era a foto que se quere ver (non a seguinte)
+            lambda: |-
+              const bool w = id(ph_slot_url)[0] == id(ph_url);
+              id(ph_busy)[0] = false;
+              id(ph_ready)[0] = false;
+              id(ph_slot_url)[0] = "";
+              return w;
+          then:
+            - lvgl.label.update: {id: ph_msg, text: "Non se puido cargar a foto"}
+            - lvgl.widget.show: ph_msg
+  - platform: online_image
+    id: foto_b
+    url: http://$ha_host:8123/local/fotos_panel/
+    format: QOI
+    type: RGB565
+    # le de 8 kB en 8 kB (por defecto 64 kB dunha vez, e mentres o panel non responde)
+    buffer_size: 8192
+    placeholder: img_reposo
+    on_download_finished:
+      - lambda: "id(ph_busy)[1] = false; id(ph_ready)[1] = true;"
+      - script.execute: ph_sync
+    on_error:
+      - if:
+          condition:
+            # o erro só se mostra se era a foto que se quere ver (non a seguinte)
+            lambda: |-
+              const bool w = id(ph_slot_url)[1] == id(ph_url);
+              id(ph_busy)[1] = false;
+              id(ph_ready)[1] = false;
+              id(ph_slot_url)[1] = "";
+              return w;
+          then:
+            - lvgl.label.update: {id: ph_msg, text: "Non se puido cargar a foto"}
+            - lvgl.widget.show: ph_msg
+
+text_sensor:
+  - platform: homeassistant
+    id: ph_files
+    entity_id: sensor.fotos_panel
+    attribute: fotos
+    on_value:
+      - if:
+          condition:
+            lambda: "return id(lvgl_main)->get_current_page() == panel::P_PHOTOS;"
+          then:
+            - script.execute: ph_show
+  - platform: homeassistant
+    id: ph_titles
+    entity_id: sensor.fotos_panel
+    attribute: titulos
+  - platform: homeassistant
+    id: ph_base
+    entity_id: sensor.fotos_panel
+    attribute: url
+
+script:
+  # Mostra a foto ph_idx: título, contador e descarga (se non é a que xa está)
+  - id: ph_show
+    then:
+      - lambda: |-
+          auto files = panel::split_list(id(ph_files).has_state() ? id(ph_files).state : "", "f:");
+          auto titles = panel::split_list(id(ph_titles).has_state() ? id(ph_titles).state : "", "t:");
+          const int n = files.size();
+          if (n == 0 || !id(ph_base).has_state()) {
+            id(ph_url) = "";
+            id(ph_next_url) = "";
+            lv_label_set_text(id(ph_count), "");
+            lv_label_set_text(id(ph_title), "");
+            lv_label_set_text(id(ph_msg), "Aínda non hai fotos.\nSúbeas en Home Assistant: Multimedia → Fotos panel");
+            lv_obj_remove_flag(id(ph_msg), LV_OBJ_FLAG_HIDDEN);
+            return;
+          }
+          id(ph_idx) = ((id(ph_idx) % n) + n) % n;
+          const int i = id(ph_idx);
+          id(ph_url) = id(ph_base).state + files[i];
+          id(ph_next_url) = n > 1 ? id(ph_base).state + files[(i + 1) % n] : "";
+          std::string t = i < (int) titles.size() ? titles[i] : "";
+          // Os nomes da cámara (IMG 0094…) non din nada: non se mostran
+          if (t.rfind("IMG", 0) == 0 || t.rfind("DSC", 0) == 0 || t.rfind("PXL", 0) == 0) t = "";
+          lv_label_set_text(id(ph_title), t.c_str());
+          char b[16];
+          snprintf(b, sizeof(b), "%d / %d", i + 1, n);
+          lv_label_set_text(id(ph_count), b);
+      - script.execute: ph_sync
+
+  # Pon na pantalla a foto pedida se xa está descargada; se non, descárgaa na imaxe que non se ve.
+  # Despois descarga a seguinte na outra imaxe.
+  - id: ph_sync
+    then:
+      - lambda: |-
+          image::Image *const IMG[2] = {id(foto_a), id(foto_b)};
+          online_image::OnlineImage *const OI[2] = {id(foto_a), id(foto_b)};
+          auto &url = id(ph_slot_url);
+          auto &busy = id(ph_busy);
+          auto &ready = id(ph_ready);
+          const std::string &want = id(ph_url);
+          if (want.empty()) return;
+          auto start = [&](int s, const std::string &u) {
+            url[s] = u;
+            ready[s] = false;
+            busy[s] = true;
+            OI[s]->set_url(u);
+            OI[s]->update();
+          };
+          int have = -1;
+          for (int s = 0; s < 2; s++)
+            if (url[s] == want && ready[s]) have = s;
+          if (have >= 0) {
+            if (id(ph_shown) != have) {
+              lv_image_set_src(id(ph_image), IMG[have]->get_lv_image_dsc());
+              id(ph_shown) = have;
+            }
+            lv_obj_add_flag(id(ph_msg), LV_OBJ_FLAG_HIDDEN);
+            // a seguinte, na outra
+            const int o = 1 - have;
+            const std::string &nx = id(ph_next_url);
+            if (!nx.empty() && url[o] != nx && !busy[o]) start(o, nx);
+            return;
+          }
+          // Aínda non está: "Cargando…" e descárgase na que non se ve (se está ocupada, ao acabar volve aquí)
+          lv_label_set_text(id(ph_msg), "Cargando…");
+          lv_obj_remove_flag(id(ph_msg), LV_OBJ_FLAG_HIDDEN);
+          int s = id(ph_shown) == 0 ? 1 : 0;
+          if (url[s] == want && busy[s]) return;
+          if (url[1 - s] == want && busy[1 - s]) return;
+          if (!busy[s]) start(s, want);
+
+  - id: ph_next
+    then:
+      - lambda: "id(ph_idx)++;"
+      - script.execute: ph_show
+  - id: ph_prev
+    then:
+      - lambda: "id(ph_idx)--;"
+      - script.execute: ph_show
+
+interval:
+  - interval: 20s
+    then:
+      - if:
+          condition:
+            lambda: "return id(lvgl_main)->get_current_page() == panel::P_PHOTOS;"
+          then:
+            - script.execute: ph_next

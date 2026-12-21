@@ -1,0 +1,263 @@
+# Depósito de gasoil: datos de HA (home-assistant/packages/gasoil.yaml) → página Depósito
+# Nivel filtrado (sensor.gasoil_nivel), litros, consumo de hoxe, media semanal, días que quedan,
+# último recheo e as barras das últimas 7 semanas (historial gardado por HA ao acabar cada semana).
+sensor:
+  - platform: homeassistant
+    id: fu_level
+    entity_id: sensor.gasoil_nivel
+    on_value:
+      - script.execute: fu_tank_refresh
+  - platform: homeassistant
+    id: fu_litres_s
+    entity_id: sensor.gasoil_litros
+    on_value:
+      - script.execute: fu_tank_refresh
+  - platform: homeassistant
+    id: fu_cap_s
+    entity_id: input_number.gasoil_capacidade
+    on_value:
+      - script.execute: fu_tank_refresh
+  - platform: homeassistant
+    id: fu_depth
+    entity_id: sensor.gasoil_altura
+    on_value:
+      - script.execute: fu_status_refresh
+  # Consumo desta semana (desde o luns ás 00:00)
+  - platform: homeassistant
+    id: fu_week_s
+    entity_id: sensor.gasoil_consumo_da_semana
+    on_value:
+      - lvgl.label.update:
+          id: fu_today
+          text: !lambda 'return panel::litres_text(x);'
+      - script.execute: fu_bars_refresh
+  - platform: homeassistant
+    id: fu_avg_s
+    entity_id: sensor.gasoil_media_semanal
+    on_value:
+      - lvgl.label.update:
+          id: fu_avg
+          text: !lambda 'return std::isnan(x) ? std::string("--") : panel::litres_text(x) + "/sem";'
+      - lvgl.label.update:
+          id: fu_avg_sub
+          text: !lambda 'return std::string(std::isnan(x) ? "aínda sen datos" : "litros por semana");'
+  - platform: homeassistant
+    id: fu_days_s
+    entity_id: sensor.gasoil_dias_restantes
+    on_value:
+      - lvgl.label.update:
+          id: fu_days
+          text: !lambda |-
+            if (std::isnan(x)) return std::string("--");
+            char b[16];
+            snprintf(b, sizeof(b), "%.0f días", x);
+            return std::string(b);
+
+text_sensor:
+  # Días que quedan: "unavailable" mentres non hai media (os primeiros días)
+  - platform: homeassistant
+    id: fu_days_t
+    entity_id: sensor.gasoil_dias_restantes
+    on_value:
+      - lvgl.label.update:
+          id: fu_days_sub
+          text: !lambda 'return std::string(x == "unavailable" || x == "unknown" ? "aínda sen datos" : "ao ritmo medio");'
+      - if:
+          condition:
+            lambda: 'return x == "unavailable" || x == "unknown";'
+          then:
+            - lvgl.label.update: {id: fu_days, text: "--"}
+  - platform: homeassistant
+    id: fu_state
+    entity_id: sensor.tanque_gasoil_estado
+    on_value:
+      - script.execute: fu_status_refresh
+  - platform: homeassistant
+    id: fu_refill_t
+    entity_id: sensor.gasoil_consumido
+    attribute: ultimo_recheo
+    on_value:
+      - lvgl.label.update:
+          id: fu_refill
+          text: !lambda |-
+            // "2026-11-07T20:29:12..." → "07/11"
+            if (x.size() < 10 || x == "None") return std::string("--");
+            return x.substr(8, 2) + "/" + x.substr(5, 2);
+      - script.execute: fu_refill_ago
+  - platform: homeassistant
+    id: fu_refill_l
+    entity_id: sensor.gasoil_consumido
+    attribute: litros_recheo
+    on_value:
+      - script.execute: fu_refill_ago
+  - platform: homeassistant
+    id: fu_hist
+    entity_id: sensor.gasoil_historial_semanal
+    attribute: semanas
+    on_value:
+      - script.execute: fu_bars_refresh
+
+script:
+  # Todo o da páxina Depósito desde os últimos valores recibidos de HA
+  - id: fu_refresh_all
+    then:
+      - lambda: |-
+          const float w = id(fu_week_s).state, a = id(fu_avg_s).state, d = id(fu_days_s).state;
+          lv_label_set_text(id(fu_today), panel::litres_text(w).c_str());
+          lv_label_set_text(id(fu_avg), std::isnan(a) ? "--" : (panel::litres_text(a) + "/sem").c_str());
+          lv_label_set_text(id(fu_avg_sub), std::isnan(a) ? "aínda sen datos" : "litros por semana");
+          char b[16];
+          if (std::isnan(d)) snprintf(b, sizeof(b), "--");
+          else snprintf(b, sizeof(b), "%.0f días", d);
+          lv_label_set_text(id(fu_days), b);
+          lv_label_set_text(id(fu_days_sub), std::isnan(d) ? "aínda sen datos" : "ao ritmo medio");
+      - script.execute: fu_tank_refresh
+      - script.execute: fu_status_refresh
+      - script.execute: fu_bars_refresh
+      - script.execute: fu_refill_ago
+
+  # "845 L · hai N días" baixo a data do último recheo
+  - id: fu_refill_ago
+    then:
+      - lvgl.label.update:
+          id: fu_refill_sub
+          text: !lambda |-
+            const std::string x = id(fu_refill_t).has_state() ? id(fu_refill_t).state : "";
+            const std::string l = id(fu_refill_l).has_state() ? id(fu_refill_l).state : "";
+            std::string lit;
+            if (!l.empty() && l != "None" && l != "unknown" && l != "unavailable")
+              lit = esphome::to_string((int) lroundf(strtof(l.c_str(), nullptr))) + " L";
+            auto now = id(ha_time).now();
+            if (x.size() < 10 || !now.is_valid()) return lit;
+            if (!lit.empty()) lit += " · ";
+            struct tm t{};
+            t.tm_year = atoi(x.substr(0, 4).c_str()) - 1900;
+            t.tm_mon = atoi(x.substr(5, 2).c_str()) - 1;
+            t.tm_mday = atoi(x.substr(8, 2).c_str());
+            t.tm_hour = 12;
+            const double d = difftime(now.timestamp, mktime(&t)) / 86400.0;
+            const int n = (int) lround(std::max(0.0, d));
+            if (n == 0) return lit + "hoxe";
+            if (n == 1) return lit + "onte";
+            return lit + "hai " + esphome::to_string(n) + " días";
+
+  # Depósito dibujado: alto do gasoil, % e litros
+  - id: fu_tank_refresh
+    then:
+      - lambda: |-
+          const float lv = id(fu_level).state;
+          lv_obj_t *fill = id(fu_fill);
+          const int inner = 276 - 6;
+          if (std::isnan(lv)) {
+            lv_obj_set_height(fill, 0);
+            lv_label_set_text(id(fu_pct), "--");
+          } else {
+            const float p = std::clamp(lv, 0.0f, 100.0f);
+            lv_obj_set_height(fill, (int32_t) lroundf(inner * p / 100.0f));
+            // vermello por debaixo do 10 % (primeiro aviso ao móbil), ámbar ata o 25 %
+            uint32_t c = p < 10 ? $c_red : (p < 25 ? $c_amber : $c_fuel);
+            lv_obj_set_style_bg_color(fill, lv_color_hex(c), 0);
+            char b[8];
+            snprintf(b, sizeof(b), "%.0f%%", p);
+            lv_label_set_text(id(fu_pct), b);
+          }
+          const float l = id(fu_litres_s).state, cap = id(fu_cap_s).state;
+          char b[24];
+          if (std::isnan(l)) snprintf(b, sizeof(b), "-- L");
+          else snprintf(b, sizeof(b), "%.0f L", l);
+          lv_label_set_text(id(fu_litres), b);
+          if (std::isnan(cap)) b[0] = 0;
+          else snprintf(b, sizeof(b), "de %.0f L", cap);
+          lv_label_set_text(id(fu_cap), b);
+
+  # Liña de estado: o que di o medidor e a altura do gasoil
+  - id: fu_status_refresh
+    then:
+      - lvgl.label.update:
+          id: fu_status
+          text: !lambda |-
+            const std::string st = id(fu_state).has_state() ? id(fu_state).state : "";
+            std::string t = "Medidor: ";
+            if (st == "normal") t += "normal";
+            else if (st == "high") t += "nivel alto";
+            else if (st == "low") t += "nivel baixo";
+            else if (st == "unavailable" || st == "unknown" || st.empty()) t += "sen conexión";
+            else t += st;
+            const float d = id(fu_depth).state;
+            if (!std::isnan(d)) {
+              char b[24];
+              snprintf(b, sizeof(b), " · altura %.2f m", d);
+              t += b;
+            }
+            for (auto &ch : t) if (ch == '.') ch = ',';
+            return t;
+
+  # Barras: as 6 semanas anteriores (do historial) e esta; escala = a maior.
+  # Debaixo de cada unha, o luns en que empeza (dd/mm); a última pon "Esta".
+  - id: fu_bars_refresh
+    then:
+      - lambda: |-
+          lv_obj_t *bars[7] = {id(fu_b0), id(fu_b1), id(fu_b2), id(fu_b3), id(fu_b4), id(fu_b5), id(fu_b6)};
+          lv_obj_t *vals[7] = {id(fu_v0), id(fu_v1), id(fu_v2), id(fu_v3), id(fu_v4), id(fu_v5), id(fu_v6)};
+          lv_obj_t *days[7] = {id(fu_d0), id(fu_d1), id(fu_d2), id(fu_d3), id(fu_d4), id(fu_d5), id(fu_d6)};
+          // Historial "s:52,61,..." (da máis vella á máis dorm)
+          std::vector<float> h;
+          std::string s = id(fu_hist).has_state() ? id(fu_hist).state : "";
+          if (s.rfind("s:", 0) == 0) {
+            s = s.substr(2);
+            size_t a = 0;
+            while (a < s.size()) {
+              size_t b = s.find(',', a);
+              if (b == std::string::npos) b = s.size();
+              h.push_back(strtof(s.substr(a, b - a).c_str(), nullptr));
+              a = b + 1;
+            }
+          }
+          float v[7];
+          bool has[7];
+          for (int j = 0; j < 6; j++) {
+            const int k = (int) h.size() - 6 + j;
+            has[j] = k >= 0;
+            v[j] = has[j] ? h[k] : 0;
+          }
+          v[6] = id(fu_week_s).state;
+          has[6] = !std::isnan(v[6]);
+          if (!has[6]) v[6] = 0;
+          float mx = 1;
+          for (float x : v) mx = std::max(mx, x);
+          auto now = id(ha_time).now();
+          for (int j = 0; j < 7; j++) {
+            // (lv_obj_get_height aínda daría o alto vello: o y calcúlase co novo)
+            const int32_t hb = has[j] ? std::max<int32_t>(2, lroundf(32 * v[j] / mx)) : 2;
+            lv_obj_set_height(bars[j], hb);
+            lv_obj_set_y(bars[j], 68 - hb);
+            lv_obj_set_style_bg_opa(bars[j], has[j] ? LV_OPA_COVER : LV_OPA_30, 0);
+            char vb[12];
+            snprintf(vb, sizeof(vb), "%.0f", v[j]);
+            lv_label_set_text(vals[j], has[j] ? vb : "");
+            // Semana de luns a domingo: "2–8" e debaixo o mes ("out–nov" se cambia no medio)
+            if (now.is_valid()) {
+              static const char *const MES[12] = {"xan", "feb", "mar", "abr", "mai", "xuñ", "xul", "ago", "set", "out", "nov", "dec"};
+              // luns desta semana (day_of_week: 1 = domingo) e 6 - j semanas antes; ao mediodía
+              const int back = (now.day_of_week + 5) % 7 + 7 * (6 - j);
+              time_t mon = now.timestamp - (time_t) back * 86400 + (12 - now.hour) * 3600;
+              time_t sun = mon + 6 * 86400;
+              struct tm a, b;
+              localtime_r(&mon, &a);
+              localtime_r(&sun, &b);
+              char db[24];
+              if (a.tm_mon == b.tm_mon)
+                snprintf(db, sizeof(db), "%d–%d\n%s", a.tm_mday, b.tm_mday, MES[a.tm_mon]);
+              else
+                snprintf(db, sizeof(db), "%d–%d\n%s-%s", a.tm_mday, b.tm_mday, MES[a.tm_mon], MES[b.tm_mon]);
+              lv_label_set_text(days[j], db);
+              // a semana actual, resaltada
+              lv_obj_set_style_text_color(days[j], lv_color_hex(j == 6 ? $c_text : $c_text_sec), 0);
+            } else lv_label_set_text(days[j], "");
+          }
+
+# Cada 5 min vólvese pintar toda a páxina cos últimos datos (e o luns cambian as semanas das barras)
+interval:
+  - interval: 5min
+    then:
+      - script.execute: fu_refresh_all

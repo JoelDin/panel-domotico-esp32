@@ -1,6 +1,8 @@
 # Deshumidificador (Tuya Local, humidifier.deshumidificador): página Clima, ventana de humedad objetivo
 # y aviso a pantalla completa cuando el depósito está lleno (se repite cada 30 min mientras siga lleno).
 # El aparato no da el nivel del depósito, solo si está lleno: se muestra "OK" o "Cheo".
+# Modos (perfil propio de Tuya Local, ver home-assistant/tuya-local-devices/): "normal" seca hasta la humedad
+# objetivo; "continuous" seca sin parar e ignora el objetivo (entonces el objetivo se muestra en gris).
 text_sensor:
   - platform: homeassistant
     id: dh_state
@@ -13,12 +15,21 @@ text_sensor:
       - lvgl.label.update:
           id: dh_power_lbl
           text: !lambda 'return std::string(x == "on" ? "Apagar" : "Acender");'
-      - lvgl.label.update:
-          id: dh_status
-          text: !lambda |-
-            if (x == "on") return std::string("Acendido");
-            if (x == "off") return std::string("Apagado");
-            return std::string("Sen conexión");
+      - script.execute: dh_status_refresh
+
+  # Modo (normal / continuous) → botón marcado, color do obxectivo e texto de estado
+  - platform: homeassistant
+    id: dh_mode
+    entity_id: humidifier.deshumidificador
+    attribute: mode
+    on_value:
+      - lambda: |-
+          lv_obj_t *m = panel::obj_of(id(dh_modes));
+          if (x == "normal") lv_buttonmatrix_set_button_ctrl(m, 0, LV_BUTTONMATRIX_CTRL_CHECKED);
+          else if (x == "continuous") lv_buttonmatrix_set_button_ctrl(m, 1, LV_BUTTONMATRIX_CTRL_CHECKED);
+          else lv_buttonmatrix_clear_button_ctrl_all(m, LV_BUTTONMATRIX_CTRL_CHECKED);
+          lv_obj_set_style_text_color(id(dh_target_lbl), lv_color_hex(x == "continuous" ? $c_text_off : $c_blue), 0);
+      - script.execute: dh_status_refresh
 
   # Velocidade do ventilador (Low / High) → botón marcado
   - platform: homeassistant
@@ -47,6 +58,15 @@ sensor:
 
 binary_sensor:
   - platform: homeassistant
+    # o primeiro estado (ao arrancar) tamén ten que pintar a pantalla
+    trigger_on_initial_state: true
+    id: dh_fault
+    entity_id: binary_sensor.deshumidificador_problema
+    on_state:
+      - script.execute: dh_status_refresh
+  - platform: homeassistant
+    # o primeiro estado (ao arrancar) tamén ten que pintar a pantalla
+    trigger_on_initial_state: true
     id: dh_tank
     entity_id: binary_sensor.deshumidificador_deposito
     on_state:
@@ -55,18 +75,37 @@ binary_sensor:
             lambda: "return x;"
           then:
             - lvgl.label.update: {id: dh_tank_lbl, text: "Cheo"}
-            - lvgl.widget.update: {id: dh_tank_lbl, text_color: 0xFF6B6B}
-            - lvgl.widget.update: {id: dh_tank_icon, text_color: 0xFF6B6B}
-            - lvgl.widget.update: {id: dh_tank_box, bg_color: 0x2A1618}
+            - lvgl.label.update: {id: dh_tank_sub, text: "Baléirao para acendelo"}
+            - lvgl.widget.update: {id: dh_tank_lbl, text_color: $c_red}
+            - lvgl.widget.update: {id: dh_tank_icon, text_color: $c_red}
+            - lvgl.widget.update: {id: dh_tank_box, bg_color: $c_red_bg}
             - lvgl.widget.show: dh_alarm
           else:
             - lvgl.label.update: {id: dh_tank_lbl, text: "OK"}
-            - lvgl.widget.update: {id: dh_tank_lbl, text_color: 0x8BD17C}
-            - lvgl.widget.update: {id: dh_tank_icon, text_color: 0x8BD17C}
-            - lvgl.widget.update: {id: dh_tank_box, bg_color: 0x1A2029}
+            - lvgl.label.update: {id: dh_tank_sub, text: ""}
+            - lvgl.widget.update: {id: dh_tank_lbl, text_color: $c_green}
+            - lvgl.widget.update: {id: dh_tank_icon, text_color: $c_green}
+            - lvgl.widget.update: {id: dh_tank_box, bg_color: $c_tile}
             - lvgl.widget.hide: dh_alarm
+      - script.execute: dh_status_refresh
 
 script:
+  # Texto baixo o nome: acendido/apagado, modo e avarías
+  - id: dh_status_refresh
+    then:
+      - lvgl.label.update:
+          id: dh_status
+          text: !lambda |-
+            const std::string st = id(dh_state).has_state() ? id(dh_state).state : "";
+            const std::string mode = id(dh_mode).has_state() ? id(dh_mode).state : "";
+            std::string t;
+            if (st == "on") t = mode == "continuous" ? "Acendido · seca sen parar" : "Acendido · seca ata o obxectivo";
+            else if (st == "off") t = "Apagado";
+            else t = "Sen conexión";
+            if (id(dh_fault).state) t += " · avaría";
+            if (id(dh_tank).state) t += " · depósito cheo, non seca";
+            return t;
+
   # Ventana de humedad objetivo: muestra el valor elegido y marca su botón rápido (si lo tiene)
   - id: dh_menu_refresh
     then:

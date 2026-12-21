@@ -1,0 +1,131 @@
+# Pestana Cámaras: imaxe do móbil vello (Galaxy J3 con IP Webcam, porto 8080).
+# O panel pide /shot.jpg cada 2 s, só mentres a pestana está aberta, á Raspberry
+# (camara-movil.service, porto 8082): ela busca o móbil pola MAC aínda que cambie de IP e
+# devolve ao momento a última foto mentres pide a seguinte. Directo ao móbil, coa pantalla
+# apagada tardaba ata 0,9 s en contestar e a descarga bloqueaba o panel todo ese tempo.
+# A URL vén de HA (sensor.camara_movil_url): a IP da Pi tamén pode cambiar.
+# Usuario e contrasinal en secrets.yaml (camara_movil_auth); a Pi pásallos ao móbil.
+# Home Assistant ve a mesma cámara (camera.camara_movil) a través doutra ponte na Pi. Debaixo da imaxe, a zona onde está o móbil
+# (sensor.camara_movil_zona, home-assistant/packages/camara_movil.yaml).
+
+image:
+  - platform: online_image
+    id: cam_movil
+    url: http://$ha_host:8082/shot.jpg
+    format: JPEG
+    type: RGB565
+    # 640x480 do móbil → 400x300 na tarxeta (4:3)
+    resize: 400x300
+    # le de 8 kB en 8 kB: cun só bloque de 64 kB o panel quedaba parado ata ter a foto enteira
+    buffer_size: 8192
+    request_headers:
+      Authorization: !secret camara_movil_auth
+    on_download_finished:
+      - lambda: |-
+          id(cam_busy) = false;
+          id(cam_last_ok) = millis();
+          lv_image_set_src(id(cam_img), id(cam_movil)->get_lv_image_dsc());
+          lv_obj_remove_flag(id(cam_img), LV_OBJ_FLAG_HIDDEN);
+          lv_obj_add_flag(id(cam_msg), LV_OBJ_FLAG_HIDDEN);
+          lv_label_set_text(id(cam_state), "En directo");
+    on_error:
+      - lambda: |-
+          id(cam_busy) = false;
+          // Se a última imaxe boa ten máis de 10 s, avísase
+          if (id(cam_last_ok) == 0 || millis() - id(cam_last_ok) > 10000) {
+            lv_label_set_text(id(cam_state), "Sen conexión");
+            if (id(cam_last_ok) == 0) {
+              lv_label_set_text(id(cam_msg), "Non se pode conectar co móbil");
+              lv_obj_remove_flag(id(cam_msg), LV_OBJ_FLAG_HIDDEN);
+            }
+          }
+
+text_sensor:
+  - platform: homeassistant
+    id: cam_url
+    entity_id: sensor.camara_movil_url
+    on_value:
+      - lambda: |-
+          // Só URLs ("unavailable" se a Pi non sabe a súa IP): manter a última boa
+          if (x.rfind("http://", 0) != 0) return;
+          id(cam_movil)->set_url(x);
+  - platform: homeassistant
+    id: cam_zona
+    entity_id: sensor.camara_movil_zona
+    on_value:
+      - lvgl.label.update: {id: cam_lugar, text: !lambda "return x;"}
+  - platform: homeassistant
+    id: cam_detalle_s
+    entity_id: sensor.camara_movil_zona
+    attribute: detalle
+    on_value:
+      - lvgl.label.update: {id: cam_detalle, text: !lambda "return x;"}
+
+binary_sensor:
+  - platform: homeassistant
+    id: cam_cargando
+    entity_id: binary_sensor.camara_movil_cargando
+    on_state:
+      - script.execute: cam_bat_refresh
+
+sensor:
+  - platform: homeassistant
+    id: cam_bat_s
+    entity_id: sensor.camara_movil_battery_level
+    on_value:
+      - script.execute: cam_bat_refresh
+  - platform: homeassistant
+    id: cam_temp_s
+    entity_id: sensor.camara_movil_zona
+    attribute: temperatura
+    on_value:
+      - lvgl.label.update:
+          id: cam_temp
+          text: !lambda |-
+            if (std::isnan(x)) return std::string("--");
+            char b[16]; snprintf(b, sizeof(b), "%.1f °C", x); return std::string(b);
+
+script:
+  # Batería na esquina da tarxeta: icona de 10 en 10 % (de carga se está enchufado), verde cargando,
+  # ámbar ata o 30 % e vermello ata o 15 %; nada se o móbil está apagado
+  - id: cam_bat_refresh
+    then:
+      - lambda: |-
+          const float b = id(cam_bat_s).state;
+          if (std::isnan(b)) {
+            lv_label_set_text(id(cam_bat_icon), "");
+            lv_label_set_text(id(cam_bat), "");
+            return;
+          }
+          static const char *const NORMAL[11] = {"\U000F008E", "\U000F007A", "\U000F007B", "\U000F007C", "\U000F007D", "\U000F007E",
+                                                 "\U000F007F", "\U000F0080", "\U000F0081", "\U000F0082", "\U000F0079"};
+          static const char *const CARGA[11] = {"\U000F089F", "\U000F089C", "\U000F0086", "\U000F0087", "\U000F0088", "\U000F089D",
+                                                "\U000F0089", "\U000F089E", "\U000F008A", "\U000F008B", "\U000F0085"};
+          const bool ch = id(cam_cargando).has_state() && id(cam_cargando).state;
+          const int k = std::clamp((int) lroundf(b / 10.0f), 0, 10);
+          lv_label_set_text(id(cam_bat_icon), ch ? CARGA[k] : NORMAL[k]);
+          char t[12];
+          snprintf(t, sizeof(t), "%.0f %%", b);
+          lv_label_set_text(id(cam_bat), t);
+          const uint32_t c = ch ? $c_green : (b <= 15 ? $c_red : (b <= 30 ? $c_amber : $c_text));
+          lv_obj_set_style_text_color(id(cam_bat_icon), lv_color_hex(c), 0);
+          lv_obj_set_style_text_color(id(cam_bat), lv_color_hex(c), 0);
+
+globals:
+  - id: cam_busy
+    type: bool
+    initial_value: "false"
+  - id: cam_last_ok
+    type: uint32_t
+    initial_value: "0"
+
+interval:
+  - interval: 2s
+    then:
+      - if:
+          condition:
+            lambda: "return id(lvgl_main)->get_current_page() == panel::P_CAMERAS && !id(cam_busy);"
+          then:
+            - lambda: |-
+                id(cam_busy) = true;
+                id(cam_movil)->update();

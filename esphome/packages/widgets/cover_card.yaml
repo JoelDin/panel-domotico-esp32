@@ -1,7 +1,7 @@
 # Tarjeta de persiana (164x112, posición fija): nombre, posición y botonera subir / parar / bajar
 # La botonera es un único objeto LVGL (más rápido de dibujar que 3 botones con su etiqueta)
 # Tocar la tarjeta (fuera de la botonera) abre la página de detalle
-# vars: id, entity, name, x, y, idx
+# vars: id, idx, name, entity ($cv_<id>, $cvn_<id>, $cve_<id> de devices.yaml), x, y
 obj:
   styles: st_card
   x: ${x}
@@ -11,7 +11,7 @@ obj:
   pad_all: 12
   scrollable: false
   pressed:
-    bg_color: 0x222A35
+    bg_color: $c_tile_press
   on_click:
     - script.execute:
         id: open_cover
@@ -22,14 +22,14 @@ obj:
         x: 0
         y: 0
         text_font: f_body
-        text_color: 0xFFFFFF
+        text_color: $c_white
     - label:
         id: lbl_pos_${id}
         text: "--"
         x: 0
         y: 24
         text_font: f_body
-        text_color: 0x7CC8FF
+        text_color: $c_blue
     - buttonmatrix:
         align: BOTTOM_MID
         width: 140
@@ -40,14 +40,14 @@ obj:
         pad_column: 7
         items:
           text_font: f_icon_s
-          text_color: 0xF2F4F7
-          bg_color: 0x262E3A
+          text_color: $c_text
+          bg_color: $c_btn
           bg_opa: COVER
           radius: 8
           border_width: 0
           shadow_width: 0
           pressed:
-            bg_color: 0x3A4555
+            bg_color: $c_btn_press
         rows:
           - buttons:
               - text: "\U000F0143"

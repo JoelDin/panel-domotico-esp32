@@ -1,0 +1,86 @@
+# Aparatos de la casa que muestra el panel: el ÚNICO sitio donde se declaran.
+# CONFIGURACIÓN DE LA CASA: estos son los de la casa de ejemplo; cámbialos por los tuyos.
+# Cada luz y cada persiana se escribe una vez aquí; de esta lista salen sus sensores de HA, su registro en
+# C++ (panel::COVERS, panel::LIGHTS: ver light.yaml / cover.yaml) y los índices con nombre que usan la
+# interfaz ($cv_dorm, $li_entrada…) y tools/gen_plano.py (lee este fichero).
+# Para añadir uno: sus substitutions (índice = el siguiente libre; entidad y nombre si es persiana) y su línea
+# en packages.
+# tools/comprobar.py vigila que los índices sean únicos y seguidos.
+substitutions:
+  # ── Luces: índice (panel::LIGHTS) y entidad de HA ──
+  li_sala_cocina: "0"
+  li_pasillo_hab: "1"
+  li_mesa_despacho: "2"
+  li_exterior: "3"
+  li_mesa_cocina: "4"
+  li_entrada: "5"
+  l_sala_cocina: light.luz_sala_cocina
+  l_pasillo_hab: light.luz_pasillo_habitacion
+  l_mesa_despacho: light.luz_mesa_despacho
+  l_exterior: light.luces_exterior
+  l_mesa_cocina: light.luz_mesa_cocina
+  l_entrada: light.luz_entrada
+  # Todas las luces (encender / apagar todas)
+  lights_all: "$l_sala_cocina, $l_pasillo_hab, $l_mesa_despacho, $l_exterior, $l_mesa_cocina, $l_entrada"
+
+  # ── Persianas: índice (panel::COVERS) ──
+  cv_sala: "0"
+  cv_estor: "1"
+  cv_cocina: "2"
+  cv_despacho: "3"
+  cv_dorm: "4"
+  cv_pasillo: "5"
+  cv_bano_blanco: "6"
+  cv_principal: "7"
+  cv_hab1: "8"
+  cv_hab2: "9"
+  cv_bano_arriba: "10"
+  # Entidad de HA de cada persiana
+  cve_sala: cover.persiana_sala
+  cve_estor: cover.estor_ventanal
+  cve_cocina: cover.persiana_cocina
+  cve_despacho: cover.persiana_despacho
+  cve_dorm: cover.persiana_dormitorio
+  cve_pasillo: cover.persiana_pasillo
+  cve_bano_blanco: cover.persiana_bano_blanco
+  cve_principal: cover.persiana_habitacion_principal
+  cve_hab1: cover.persiana_habitacion_1
+  cve_hab2: cover.persiana_habitacion_2
+  cve_bano_arriba: cover.persiana_bano_arriba
+  # Nombre de cada persiana (tarjeta y detalle)
+  cvn_sala: "Salón"
+  cvn_estor: "Ventanal"
+  cvn_cocina: "Cociña"
+  cvn_despacho: "Estudo"
+  cvn_dorm: "Dormitorio"
+  cvn_pasillo: "Pasillo"
+  cvn_bano_blanco: "Baño"
+  cvn_principal: "Hab. principal"
+  cvn_hab1: "Hab. 1"
+  cvn_hab2: "Hab. 2"
+  cvn_bano_arriba: "Baño arriba"
+
+packages:
+  # Luces. vars: id, idx, entity, room (habitación o acceso de inicio que se marca), interior (cuenta en
+  # el resumen "luces acesas" del plano del piso 1)
+  l_sala_cocina: !include {file: packages/light.yaml, vars: {idx: $li_sala_cocina, id: sala_cocina, entity: $l_sala_cocina, room: room_cocina, interior: "true"}}
+  l_pasillo_hab: !include {file: packages/light.yaml, vars: {idx: $li_pasillo_hab, id: pasillo_hab, entity: $l_pasillo_hab, room: room_pasillo, interior: "true"}}
+  l_mesa_despacho: !include {file: packages/light.yaml, vars: {idx: $li_mesa_despacho, id: mesa_despacho, entity: $l_mesa_despacho, room: room_estudio, interior: "true"}}
+  l_exterior: !include {file: packages/light.yaml, vars: {idx: $li_exterior, id: exterior, entity: $l_exterior, room: chip_exterior, interior: "false"}}
+  l_mesa_cocina: !include {file: packages/light.yaml, vars: {idx: $li_mesa_cocina, id: mesa_cocina, entity: $l_mesa_cocina, room: chip_mesa_cocina, interior: "true"}}
+  l_entrada: !include {file: packages/light.yaml, vars: {idx: $li_entrada, id: entrada, entity: $l_entrada, room: chip_entrada, interior: "true"}}
+
+  # Persianas. vars: id, idx, entity, name, floor (texto del detalle), facing (grados hacia donde mira la
+  # ventana, para el sol: 0 norte, 90 este…), light / light2 (luces que se ven por la ventana,
+  # -1 = ninguna). cover_plan.yaml = además su píldora en la pantalla de inicio (plan_pos_<id>).
+  c_sala: !include {file: packages/cover_plan.yaml, vars: {id: sala, idx: $cv_sala, entity: $cve_sala, name: $cvn_sala, floor: "PISO 1", facing: "90", light: $li_sala_cocina, light2: "-1"}}
+  c_estor: !include {file: packages/cover_plan.yaml, vars: {id: estor, idx: $cv_estor, entity: $cve_estor, name: $cvn_estor, floor: "PISO 1 · SALÓN", facing: "180", light: $li_sala_cocina, light2: "-1"}}
+  c_cocina: !include {file: packages/cover_plan.yaml, vars: {id: cocina, idx: $cv_cocina, entity: $cve_cocina, name: $cvn_cocina, floor: "PISO 1", facing: "90", light: $li_sala_cocina, light2: $li_mesa_cocina}}
+  c_despacho: !include {file: packages/cover_plan.yaml, vars: {id: despacho, idx: $cv_despacho, entity: $cve_despacho, name: $cvn_despacho, floor: "PISO 1", facing: "270", light: $li_mesa_despacho, light2: "-1"}}
+  c_dorm: !include {file: packages/cover_plan.yaml, vars: {id: dorm, idx: $cv_dorm, entity: $cve_dorm, name: $cvn_dorm, floor: "PISO 1", facing: "270", light: "-1", light2: "-1"}}
+  c_pasillo: !include {file: packages/cover_plan.yaml, vars: {id: pasillo, idx: $cv_pasillo, entity: $cve_pasillo, name: $cvn_pasillo, floor: "PISO 1", facing: "0", light: $li_pasillo_hab, light2: "-1"}}
+  c_bano_blanco: !include {file: packages/cover_plan.yaml, vars: {id: bano_blanco, idx: $cv_bano_blanco, entity: $cve_bano_blanco, name: $cvn_bano_blanco, floor: "PISO 1", facing: "270", light: "-1", light2: "-1"}}
+  c_principal: !include {file: packages/cover.yaml, vars: {id: principal, idx: $cv_principal, entity: $cve_principal, name: $cvn_principal, floor: "PISO 2", facing: "0", light: "-1", light2: "-1"}}
+  c_hab1: !include {file: packages/cover.yaml, vars: {id: hab1, idx: $cv_hab1, entity: $cve_hab1, name: $cvn_hab1, floor: "PISO 2", facing: "180", light: "-1", light2: "-1"}}
+  c_hab2: !include {file: packages/cover.yaml, vars: {id: hab2, idx: $cv_hab2, entity: $cve_hab2, name: $cvn_hab2, floor: "PISO 2", facing: "180", light: "-1", light2: "-1"}}
+  c_bano_arriba: !include {file: packages/cover.yaml, vars: {id: bano_arriba, idx: $cv_bano_arriba, entity: $cve_bano_arriba, name: $cvn_bano_arriba, floor: "PISO 2", facing: "90", light: "-1", light2: "-1"}}

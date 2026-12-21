@@ -20,20 +20,42 @@ globals:
   - id: home_lon
     type: double
     initial_value: !secret home_lon
-  # Aviso de consumo alto: armado (se rearma al bajar de 2,4 kW)
+  # Aviso de consumo alto: armado (se rearma al bajar 300 W por debajo del umbral, panel::pw_rearm_w)
   - id: pw_armed
     type: bool
     initial_value: "true"
 
 image:
   # Imagen de la pantalla de reposo (cámbiala por la que quieras: PNG con transparencia)
-  - file: images/casa.png
+  - platform: file
+    file: images/casa.png
     id: img_reposo
     resize: 160x160
     type: RGB565
     transparency: alpha_channel
 
+# Destellos del aviso de consumo alto (solo cambia algo mientras el aviso está visible)
+interval:
+  - interval: 350ms
+    then:
+      - lambda: "panel::pw_flash(panel::obj_of(id(pw_alarm)), panel::obj_of(id(pw_alarm_card)));"
+
 script:
+  # Aviso de consumo alto (w en vatios): a pantalla completa, con destellos, aunque esté en reposo
+  - id: pw_alarm_show
+    parameters:
+      w: float
+    then:
+      - lvgl.label.update:
+          id: pw_alarm_val
+          text: !lambda "return panel::alarm_text(w);"
+      - lvgl.label.update:
+          id: pw_alarm_msg
+          text: !lambda "return panel::alarm_msg();"
+      - lambda: "panel::pw_flash_step = 0;"
+      - lvgl.widget.show: pw_alarm
+      - lambda: "ESP_LOGW(\"panel\", \"Aviso de consumo alto: %.0f W\", w);"
+
   # Abre la página de detalle de la persiana i
   - id: open_cover
     parameters:
@@ -63,7 +85,7 @@ script:
     then:
       - if:
           condition:
-            lambda: "return id(cur_cover) >= 0 && id(cur_cover) < panel::N_COVERS;"
+            lambda: "return id(cur_cover) >= 0 && id(cur_cover) < panel::n_covers;"
           then:
             - lvgl.label.update:
                 id: cd_floor

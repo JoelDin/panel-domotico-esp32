@@ -1,0 +1,101 @@
+# Cámara móbil (Galaxy J3 con IP Webcam): onde está e que pasa nesa zona.
+# Copiar a /opt/homeassistant/config/packages/camara_movil.yaml (configuration.yaml carga packages/).
+#
+# O móbil pódese pór en calquera sitio da casa. input_select.camara_movil_lugar di onde está
+# (cámbiase desde HA ou tocando o nome no panel) e sensor.camara_movil_zona xunta a información
+# desa zona para o panel:
+#   - temperatura aproximada: a da batería do móbil (non ten sensor de ambiente) + un axuste
+#     (input_number.camara_movil_axuste_temp) para calibralo cun termómetro
+#   - luz e persiana da habitación, se as hai en HA
+#   - tempo de fóra (weather.forecast_casa)
+# A batería do móbil (sensor.camara_movil_battery_level) e se está cargando
+# (binary_sensor.camara_movil_cargando) móstranse na esquina da tarxeta, coma nun móbil.
+# A IP do móbil publícaa a Pi (camara-movil.service) en sensor.camara_movil_ip.
+
+input_select:
+  camara_movil_lugar:
+    name: Lugar da cámara móbil
+    icon: mdi:map-marker
+    options:
+      - Sala
+      - Cociña
+      - Despacho
+      - Entrada
+      - Pasillo
+      - Habitación dorm
+      - Baño branco
+      - Habitación principal
+      - Habitación 1
+      - Habitación 2
+      - Baño de arriba
+      - Exterior
+
+input_number:
+  # A batería quéntase un pouco coa cámara: comparar cun termómetro e pór aquí a diferenza.
+  # Sen "initial" para que garde o valor ao reiniciar (púxose a 0 a primeira vez).
+  camara_movil_axuste_temp:
+    name: Axuste temperatura cámara móbil
+    icon: mdi:thermometer-lines
+    min: -10
+    max: 5
+    step: 0.5
+    unit_of_measurement: "°C"
+    mode: box
+
+template:
+  - sensor:
+      - name: Cámara móbil zona
+        unique_id: camara_movil_zona
+        icon: mdi:map-marker-radius
+        state: "{{ states('input_select.camara_movil_lugar') }}"
+        attributes:
+          # Temperatura aproximada da zona (°C, ou none se o móbil está apagado)
+          temperatura: >
+            {% set t = states('sensor.camara_movil_battery_temperature') %}
+            {{ (t | float + states('input_number.camara_movil_axuste_temp') | float(0)) | round(1)
+               if is_number(t) else none }}
+          # Liña de detalle para o panel: luz · persiana · fóra (a batería vai á parte, na esquina)
+          detalle: >
+            {% set lugar = states('input_select.camara_movil_lugar') %}
+            {% set luces = {
+                 'Sala': 'light.luz_sala_cocina', 'Cociña': 'light.luz_sala_cocina',
+                 'Despacho': 'light.luz_mesa_despacho', 'Entrada': 'light.luz_entrada',
+                 'Pasillo': 'light.luz_pasillo_habitacion', 'Exterior': 'light.luces_exterior'} %}
+            {% set persianas = {
+                 'Sala': 'cover.persiana_sala', 'Cociña': 'cover.persiana_cocina',
+                 'Despacho': 'cover.persiana_despacho', 'Pasillo': 'cover.persiana_pasillo',
+                 'Habitación dorm': 'cover.persiana_dormitorio',
+                 'Baño branco': 'cover.persiana_bano_blanco',
+                 'Habitación principal': 'cover.persiana_habitacion_principal',
+                 'Habitación 1': 'cover.persiana_habitacion_1',
+                 'Habitación 2': 'cover.persiana_habitacion_2',
+                 'Baño de arriba': 'cover.persiana_bano_arriba'} %}
+            {% set partes = [] %}
+            {% set l = luces.get(lugar) %}
+            {% if l and states(l) in ['on', 'off'] %}
+              {% set partes = partes + ['Luz ' ~ ('acesa' if is_state(l, 'on') else 'apagada')] %}
+            {% endif %}
+            {% set p = persianas.get(lugar) %}
+            {% if p and state_attr(p, 'current_position') is number %}
+              {% set partes = partes + ['Persiana ' ~ state_attr(p, 'current_position') ~ ' %'] %}
+            {% endif %}
+            {% set ft = state_attr('weather.forecast_casa', 'temperature') %}
+            {% if ft is number %}
+              {% set partes = partes + ['Fóra ' ~ (ft | round(0) | int) ~ ' °C'] %}
+            {% endif %}
+            {{ partes | join('  ·  ') }}
+
+# Se o móbil está cargando: a integración de IP Webcam non o trae, pídese a /sensors.json
+# a través do puente da Pi (127.0.0.1:8081). Usuario e contrasinal en secrets.yaml.
+rest:
+  - resource: http://127.0.0.1:8081/sensors.json?sense=battery_charging
+    username: !secret camara_movil_usuario
+    password: !secret camara_movil_contrasinal
+    authentication: basic
+    scan_interval: 30
+    timeout: 10
+    binary_sensor:
+      - name: Cámara móbil cargando
+        unique_id: camara_movil_cargando
+        device_class: battery_charging
+        value_template: "{{ value_json.battery_charging.data[-1][1][0] | float(0) > 0 }}"

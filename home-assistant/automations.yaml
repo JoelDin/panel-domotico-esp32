@@ -4,7 +4,7 @@
 #
 # Orientación de las ventanas (normal hacia fuera) en la casa de ejemplo: principal 180° (estor, hab. 1 y 2),
 # traseira 0° (pasillo, hab. principal), este 90° (salón, cociña, baño de arriba), oeste 270° (estudo,
-# dormitorio, baño). Cámbialas para tu casa (son las mismas que COVER_FACING en esphome/panel_helpers.h).
+# dormitorio, baño). Cámbialas para tu casa (son las mismas que «facing» en esphome/devices.yaml).
 
 # Persianas: cada 15 min cada una se reajusta si está fuera de su rango o, al chou, 1 de cada 4 veces.
 #   serán (sol < -1°, antes de las 00:00): 40–60 %, para que se vean las luces
@@ -145,15 +145,17 @@
       target:
         entity_id: "{{ light }}"
 
-# Aviso al móvil: consumo cerca de los 3 kW contratados (pueden saltar los plomos). Como mucho uno cada 10 min.
+# Aviso al móvil: consumo cerca del máximo de la casa (pueden saltar los plomos). Como mucho uno cada 10 min.
+# Los límites están en home-assistant/packages/consumo.yaml (input_number.consumo_maximo / consumo_aviso).
 - id: aviso_consumo_alto
   alias: Aviso de consumo alto
-  description: Avisa no móbil se o consumo pasa de 2,7 kW durante 10 segundos.
+  description: Avisa no móbil se o consumo pasa do límite de aviso (input_number.consumo_aviso) durante 10 segundos.
   mode: single
   triggers:
-    - trigger: numeric_state
-      entity_id: sensor.consumo_casa_potencia
-      above: 2.7
+    - trigger: template
+      value_template: >-
+        {{ states('sensor.consumo_casa_potencia') | float(0) * 1000
+           >= states('input_number.consumo_aviso') | float(3300) }}
       for:
         seconds: 10
   actions:
@@ -161,10 +163,66 @@
       data:
         title: Consumo moi alto
         message: >-
-          A casa está a consumir {{ states('sensor.consumo_casa_potencia') | float(0) | round(1) }} kW
-          de 3 kW contratados: poden saltar os plomos. Apaga algún aparato.
+          A casa está a consumir {{ (states('sensor.consumo_casa_potencia') | float(0) * 1000) | round(0) | int }} W
+          e o máximo son {{ states('input_number.consumo_maximo') | float(3450) | int }} W: poden saltar os plomos.
+          Apaga algún aparato.
         data:
           push:
             interruption-level: time-sensitive
     - delay:
         minutes: 10
+
+# Deshumidificador: aviso al móvil cuando se llena el depósito (o falta), y recordatorio cada 3 h mientras siga
+# lleno. Cada aviso sustituye al anterior en el móvil (apns-collapse-id). Si el deshumidificador deja de
+# responder, avisa el vigilante de la red (tuya-ip-watch).
+- id: deshumidificador_deposito_cheo
+  alias: Deshumidificador · depósito cheo
+  description: Avisa no móbil se o depósito do deshumidificador está cheo, e lémbrao cada 3 horas.
+  mode: single
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.deshumidificador_deposito
+      to: "on"
+      for:
+        seconds: 30
+    - trigger: state
+      entity_id: binary_sensor.deshumidificador_deposito
+      to: "on"
+      for:
+        hours: 3
+    - trigger: state
+      entity_id: binary_sensor.deshumidificador_deposito
+      to: "on"
+      for:
+        hours: 6
+  actions:
+    - action: notify.mobile_app_o_meu_mobil
+      data:
+        title: Depósito do deshumidificador cheo
+        message: >-
+          {% if trigger.for.total_seconds() > 60 %}Segue cheo desde hai {{ (trigger.for.total_seconds() / 3600) | int }} horas.
+          {% endif %}Baléirao (ou mira que estea ben metido) para que volva secar.
+        data:
+          apns_headers:
+            apns-collapse-id: deshumidificador-deposito
+          push:
+            interruption-level: time-sensitive
+
+# Deshumidificador: avería distinta del depósito o del desxeo (código en dps 19).
+- id: deshumidificador_avaria
+  alias: Deshumidificador · avaría
+  description: Avisa no móbil se o deshumidificador informa dunha avaría.
+  mode: single
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.deshumidificador_problema
+      to: "on"
+      for:
+        minutes: 1
+  actions:
+    - action: notify.mobile_app_o_meu_mobil
+      data:
+        title: Deshumidificador con avaría
+        message: >-
+          O deshumidificador informa dun problema (código {{ state_attr('binary_sensor.deshumidificador_problema', 'fault_code') }}).
+          Mira a pantalla do aparato.

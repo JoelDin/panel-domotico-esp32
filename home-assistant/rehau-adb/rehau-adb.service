@@ -1,0 +1,16 @@
+[Unit]
+Description=Calefacción REHAU: le a app oficial do móbil por ADB e serve os datos a Home Assistant
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+User=dietpi
+SupplementaryGroups=plugdev
+ExecStartPre=/usr/bin/adb start-server
+ExecStart=/usr/bin/python3 /opt/rehau-adb/rehau_adb.py
+Restart=always
+RestartSec=20
+MemoryMax=64M
+
+[Install]
+WantedBy=multi-user.target

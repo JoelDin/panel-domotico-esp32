@@ -11,14 +11,14 @@ buttonmatrix:
   pad_row: 10
   items:
     text_font: f_small
-    text_color: 0xF2F4F7
-    bg_color: 0x262E3A
+    text_color: $c_text
+    bg_color: $c_btn
     bg_opa: COVER
     radius: 14
     border_width: 0
     shadow_width: 0
     pressed:
-      bg_color: 0x3A4555
+      bg_color: $c_btn_press
   rows:
     - buttons:
         - text: "100%"

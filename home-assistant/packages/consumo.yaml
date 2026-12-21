@@ -1,0 +1,31 @@
+# Límites de consumo eléctrico da casa (medidor Tuya CONSUMO CASA, sensor.consumo_casa_potencia en kW).
+# Copiar a /opt/homeassistant/config/packages/consumo.yaml (configuration.yaml carga packages/).
+#
+# Son a ÚNICA fonte destes valores: lenos
+#   - o panel ESP32 (escala dos arcos, cores, "Dispoñible/Quedan" e o aviso con destellos),
+#   - o panel web (casa-panel.js),
+#   - a automatización "Aviso de consumo alto" (automations.yaml).
+# Cámbianse desde HA (Axustes → Dispositivos e servizos → Axudantes) sen recompilar nada.
+# Sen `initial`: HA garda o último valor ao reiniciar. Ao crealos por primeira vez quedan no mínimo, así que
+# hai que poñerlles o valor unha vez (3450 e 3300). Se HA non os dá, o panel usa os seus valores por defecto
+# (substitutions consumo_maximo_w / consumo_aviso_w en esphome/panel-8048s070.yaml).
+
+input_number:
+  # Potencia máxima que aguanta a casa antes de que salten os plomos
+  consumo_maximo:
+    name: Consumo máximo da casa
+    icon: mdi:flash-triangle-outline
+    min: 1000
+    max: 15000
+    step: 50
+    unit_of_measurement: W
+    mode: box
+  # Desde aquí sae o aviso a pantalla completa no panel e no móbil (rearma 300 W por debaixo)
+  consumo_aviso:
+    name: Aviso de consumo alto desde
+    icon: mdi:flash-alert-outline
+    min: 500
+    max: 15000
+    step: 50
+    unit_of_measurement: W
+    mode: box

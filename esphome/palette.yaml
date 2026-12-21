@@ -1,0 +1,79 @@
+# Paleta del panel: el ÚNICO sitio donde se escriben los colores.
+# - YAML: se usan como substitutions ($c_bg, $c_amber…). Funcionan también dentro de {…} y en las lambdas.
+# - C++ (panel_helpers.h): panel::pal::BG, panel::pal::AMBER… Se rellenan al arrancar con el global de abajo
+#   (un color sin asignar sale magenta). tools/comprobar.py vigila que no queden colores sueltos.
+# - El plano (tools/gen_plano.py) lee este fichero y escribe los mismos nombres en los YAML que genera, y el
+#   panel web (home-assistant/panel-web/build_plan.py) los copia a su bloque generado.
+# Tema oscuro, colores planos: fondo → tarjeta → botón; texto de más a menos importante; un acento por función
+# (luz/consumo ámbar, persianas/humedad azul, temperatura naranja, bien verde, mal rojo).
+substitutions:
+  # Fondos y superficies
+  c_bg: "0x0E1116"           # fondo de las páginas
+  c_bg_rail: "0x0A0D11"      # barra lateral
+  c_bg_sleep: "0x05070A"     # pantalla de reposo
+  c_bg_plan: "0x161B22"      # exterior de la casa en el plano
+  c_bg_tank: "0x10141A"      # interior del depósito de gasóleo
+  c_card: "0x171C24"         # tarjetas
+  c_tile: "0x1A2029"         # habitaciones, mosaicos, acciones
+  c_tile_dead: "0x13171D"    # habitación sin aparatos
+  c_tile_press: "0x222A35"   # mosaico premido
+  c_btn: "0x262E3A"          # botones y píldoras
+  c_btn_press: "0x3A4555"    # botón premido
+  c_track: "0x232A34"        # pista vacía de los arcos
+  c_black: "0x000000"        # velo oscuro de los avisos
+  # Plano y ventana del detalle de persiana
+  c_wall: "0x2B3340"
+  c_fixture: "0x4A5260"      # barras de persiana apagadas, muebles fijos
+  c_stairs: "0x343D4A"
+  c_floor_line: "0x4E5868"   # líneas de forjado en las fachadas
+  c_plan_box: "0x232A35"     # cajas (chimeneas, etc.)
+  c_slat: "0x58626F"         # lamas de la persiana dibujada
+  c_frame_hi: "0x9AA3B0"     # marco de la ventana dibujada
+  c_glass: "0x2B5070"
+  c_glass_on: "0xE2B95A"     # cristal con luz dentro
+  c_glass_dark: "0x1D2733"
+  c_blind: "0x6B7686"        # persiana cerrada
+  # Texto (de más a menos importante)
+  c_white: "0xFFFFFF"
+  c_text: "0xF2F4F7"
+  c_text_strong: "0xE6E8EB"
+  c_text_soft: "0xC9CED6"
+  c_text_sec: "0xB8BEC7"
+  c_text_dim: "0x8A93A0"
+  c_text_off: "0x6B7380"     # sin datos / valor antiguo
+  # Acentos
+  c_amber: "0xF5B841"        # luz, consumo, avisos suaves
+  c_amber_soft: "0xE8C060"   # sol a ratos
+  c_amber_bg: "0x3D2E0F"     # mosaico con luz encendida
+  c_amber_bg_dim: "0x1E1A10"
+  c_amber_ink: "0x1C1606"    # texto sobre ámbar
+  c_blue: "0x7CC8FF"         # persianas, humedad
+  c_blue_mid: "0x4C9AD0"
+  c_blue_bg: "0x16354A"
+  c_blue_chip: "0x23405A"      # píldora de persiana a medias
+  c_blue_chip_open: "0x1F4E6E" # píldora de persiana abierta
+  c_orange: "0xFF9F5A"       # temperatura
+  c_fuel: "0xE0823A"         # gasóleo
+  c_green: "0x8BD17C"        # todo bien
+  c_red: "0xFF6B6B"          # avisos
+  c_red_flash: "0xFF3B3B"    # destello del aviso de consumo
+  c_red_soft: "0xFFB3B3"
+  c_red_bg: "0x2A1618"
+  c_red_chip: "0x4A2328"
+  c_red_ink: "0x1A0E0F"      # texto sobre rojo
+  c_ha: "0x41BDF5"           # azul de Home Assistant
+
+# Colores que usa el C++ (panel_helpers.h). Se ejecuta al arrancar, antes de que LVGL dibuje nada.
+globals:
+  - id: pal_ready
+    type: bool
+    initial_value: |-
+      (panel::pal::BG = $c_bg, panel::pal::BLACK = $c_black, panel::pal::BTN = $c_btn,
+       panel::pal::FIXTURE = $c_fixture, panel::pal::WHITE = $c_white, panel::pal::TEXT = $c_text,
+       panel::pal::TEXT_SOFT = $c_text_soft, panel::pal::TEXT_SEC = $c_text_sec,
+       panel::pal::TEXT_DIM = $c_text_dim, panel::pal::TEXT_OFF = $c_text_off,
+       panel::pal::AMBER = $c_amber, panel::pal::AMBER_SOFT = $c_amber_soft, panel::pal::BLUE = $c_blue,
+       panel::pal::BLUE_MID = $c_blue_mid, panel::pal::BLUE_CHIP = $c_blue_chip,
+       panel::pal::BLUE_CHIP_OPEN = $c_blue_chip_open, panel::pal::ORANGE = $c_orange,
+       panel::pal::GREEN = $c_green, panel::pal::RED = $c_red, panel::pal::RED_FLASH = $c_red_flash,
+       panel::pal::RED_CHIP = $c_red_chip, panel::pal::HA = $c_ha, true)

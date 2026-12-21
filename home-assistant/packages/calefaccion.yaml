@@ -1,0 +1,134 @@
+# Calefacción REHAU NEA SMART 2.0, lida da app oficial nun móbil por ADB
+# (servizo rehau-adb na Raspberry, home-assistant/rehau-adb/).
+rest:
+  - resource: http://127.0.0.1:8085/state
+    scan_interval: 60
+    timeout: 10
+    binary_sensor:
+      - name: Calefacción conectada
+        unique_id: calefaccion_conectada
+        device_class: connectivity
+        value_template: "{{ value_json.ok }}"
+    sensor:
+      - name: Calefacción datos
+        unique_id: calefaccion_datos
+        value_template: "{{ value_json.updated }}"
+        json_attributes: [zones, outside, error]
+      - name: Calefacción temperatura exterior
+        unique_id: calefaccion_temp_exterior
+        device_class: temperature
+        state_class: measurement
+        unit_of_measurement: "°C"
+        availability: "{{ value_json is defined and value_json.ok and value_json.outside is not none }}"
+        value_template: "{{ value_json.outside }}"
+
+template:
+  - sensor:
+      - name: Calefacción Buardilla temperatura
+        unique_id: calefaccion_buardilla_temp
+        device_class: temperature
+        unit_of_measurement: "°C"
+        state_class: measurement
+        availability: >
+          {{ is_state('binary_sensor.calefaccion_conectada', 'on') and
+             (state_attr('sensor.calefaccion_datos', 'zones') or {}).get('Buardilla', {}).get('temp') is number }}
+        state: "{{ state_attr('sensor.calefaccion_datos', 'zones')['Buardilla']['temp'] }}"
+      - name: Calefacción Buardilla consigna
+        unique_id: calefaccion_buardilla_target
+        device_class: temperature
+        unit_of_measurement: "°C"
+        availability: >
+          {{ is_state('binary_sensor.calefaccion_conectada', 'on') and
+             (state_attr('sensor.calefaccion_datos', 'zones') or {}).get('Buardilla', {}).get('target') is number }}
+        state: "{{ state_attr('sensor.calefaccion_datos', 'zones')['Buardilla']['target'] }}"
+      - name: Calefacción Bajo temperatura
+        unique_id: calefaccion_bajo_temp
+        device_class: temperature
+        unit_of_measurement: "°C"
+        state_class: measurement
+        availability: >
+          {{ is_state('binary_sensor.calefaccion_conectada', 'on') and
+             (state_attr('sensor.calefaccion_datos', 'zones') or {}).get('Bajo', {}).get('temp') is number }}
+        state: "{{ state_attr('sensor.calefaccion_datos', 'zones')['Bajo']['temp'] }}"
+      - name: Calefacción Bajo consigna
+        unique_id: calefaccion_bajo_target
+        device_class: temperature
+        unit_of_measurement: "°C"
+        availability: >
+          {{ is_state('binary_sensor.calefaccion_conectada', 'on') and
+             (state_attr('sensor.calefaccion_datos', 'zones') or {}).get('Bajo', {}).get('target') is number }}
+        state: "{{ state_attr('sensor.calefaccion_datos', 'zones')['Bajo']['target'] }}"
+      - name: Calefacción Baño temperatura
+        unique_id: calefaccion_bano_temp
+        device_class: temperature
+        unit_of_measurement: "°C"
+        state_class: measurement
+        availability: >
+          {{ is_state('binary_sensor.calefaccion_conectada', 'on') and
+             (state_attr('sensor.calefaccion_datos', 'zones') or {}).get('Baño', {}).get('temp') is number }}
+        state: "{{ state_attr('sensor.calefaccion_datos', 'zones')['Baño']['temp'] }}"
+      - name: Calefacción Baño consigna
+        unique_id: calefaccion_bano_target
+        device_class: temperature
+        unit_of_measurement: "°C"
+        availability: >
+          {{ is_state('binary_sensor.calefaccion_conectada', 'on') and
+             (state_attr('sensor.calefaccion_datos', 'zones') or {}).get('Baño', {}).get('target') is number }}
+        state: "{{ state_attr('sensor.calefaccion_datos', 'zones')['Baño']['target'] }}"
+      - name: Calefacción Sala y Studio temperatura
+        unique_id: calefaccion_sala_studio_temp
+        device_class: temperature
+        unit_of_measurement: "°C"
+        state_class: measurement
+        availability: >
+          {{ is_state('binary_sensor.calefaccion_conectada', 'on') and
+             (state_attr('sensor.calefaccion_datos', 'zones') or {}).get('Sala y Studio', {}).get('temp') is number }}
+        state: "{{ state_attr('sensor.calefaccion_datos', 'zones')['Sala y Studio']['temp'] }}"
+      - name: Calefacción Sala y Studio consigna
+        unique_id: calefaccion_sala_studio_target
+        device_class: temperature
+        unit_of_measurement: "°C"
+        availability: >
+          {{ is_state('binary_sensor.calefaccion_conectada', 'on') and
+             (state_attr('sensor.calefaccion_datos', 'zones') or {}).get('Sala y Studio', {}).get('target') is number }}
+        state: "{{ state_attr('sensor.calefaccion_datos', 'zones')['Sala y Studio']['target'] }}"
+      - name: Calefacción Despensa temperatura
+        unique_id: calefaccion_despensa_temp
+        device_class: temperature
+        unit_of_measurement: "°C"
+        state_class: measurement
+        availability: >
+          {{ is_state('binary_sensor.calefaccion_conectada', 'on') and
+             (state_attr('sensor.calefaccion_datos', 'zones') or {}).get('Despensa', {}).get('temp') is number }}
+        state: "{{ state_attr('sensor.calefaccion_datos', 'zones')['Despensa']['temp'] }}"
+      - name: Calefacción Despensa consigna
+        unique_id: calefaccion_despensa_target
+        device_class: temperature
+        unit_of_measurement: "°C"
+        availability: >
+          {{ is_state('binary_sensor.calefaccion_conectada', 'on') and
+             (state_attr('sensor.calefaccion_datos', 'zones') or {}).get('Despensa', {}).get('target') is number }}
+        state: "{{ state_attr('sensor.calefaccion_datos', 'zones')['Despensa']['target'] }}"
+      - name: Calefacción Habitación temperatura
+        unique_id: calefaccion_habitacion_temp
+        device_class: temperature
+        unit_of_measurement: "°C"
+        state_class: measurement
+        availability: >
+          {{ is_state('binary_sensor.calefaccion_conectada', 'on') and
+             (state_attr('sensor.calefaccion_datos', 'zones') or {}).get('Habitacion', {}).get('temp') is number }}
+        state: "{{ state_attr('sensor.calefaccion_datos', 'zones')['Habitacion']['temp'] }}"
+      - name: Calefacción Habitación consigna
+        unique_id: calefaccion_habitacion_target
+        device_class: temperature
+        unit_of_measurement: "°C"
+        availability: >
+          {{ is_state('binary_sensor.calefaccion_conectada', 'on') and
+             (state_attr('sensor.calefaccion_datos', 'zones') or {}).get('Habitacion', {}).get('target') is number }}
+        state: "{{ state_attr('sensor.calefaccion_datos', 'zones')['Habitacion']['target'] }}"
+
+rest_command:
+  calefaccion_consigna:
+    url: "http://127.0.0.1:8085/set?zone={{ zona | urlencode }}&temp={{ temperatura }}"
+    method: post
+    timeout: 60

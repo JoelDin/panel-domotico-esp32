@@ -1,0 +1,6 @@
+[Unit]
+Description=Fotos do panel: adapta as fotos de Multimedia ao tamaño da pantalla e publica a lista en HA
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'docker exec -e HA_TOKEN="$(cat /etc/tuya-ip-watch/token)" homeassistant python3 /config/scripts_panel/fotos_panel.py'

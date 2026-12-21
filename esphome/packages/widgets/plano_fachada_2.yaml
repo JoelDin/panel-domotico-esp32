@@ -4,7 +4,7 @@
     y: 124
     width: 487
     height: 341
-    bg_color: 0x161B22
+    bg_color: $c_bg_plan
     bg_opa: COVER
     radius: 0
     shadow_width: 0
@@ -16,35 +16,34 @@
 - line:
     points: [{x: 35, y: 124}, {x: 303, y: 2}, {x: 571, y: 124}, {x: 35, y: 124}]
     line_width: 3
-    line_color: 0x8A93A0
+    line_color: $c_text_dim
     line_rounded: true
 - line:
     points: [{x: 59, y: 124}, {x: 59, y: 465}]
     line_width: 3
-    line_color: 0x8A93A0
+    line_color: $c_text_dim
     line_rounded: true
 - line:
     points: [{x: 547, y: 124}, {x: 547, y: 465}]
     line_width: 3
-    line_color: 0x8A93A0
+    line_color: $c_text_dim
     line_rounded: true
 - line:
     points: [{x: 23, y: 465}, {x: 583, y: 465}]
     line_width: 3
-    line_color: 0x8A93A0
+    line_color: $c_text_dim
     line_rounded: true
 - line:
     points: [{x: 59, y: 294}, {x: 547, y: 294}]
     line_width: 2
-    line_color: 0x4A5260
+    line_color: $c_fixture
     line_rounded: true
 - obj:
-    id: pfg_2_0
-    x: 276
-    y: 331
-    width: 55
-    height: 67
-    bg_color: 0x2B5070
+    x: 133
+    y: 343
+    width: 61
+    height: 49
+    bg_color: $c_glass_dark
     bg_opa: COVER
     radius: 2
     shadow_width: 0
@@ -52,17 +51,33 @@
     pad_all: 0
     scrollable: false
     border_width: 3
-    border_color: 0xB8BEC7
+    border_color: $c_text_sec
+    clickable: false
+- obj:
+    id: pfg_2_0
+    x: 276
+    y: 331
+    width: 55
+    height: 67
+    bg_color: $c_glass
+    bg_opa: COVER
+    radius: 2
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 3
+    border_color: $c_text_sec
     clickable: false
     checked:
-      bg_color: 0xE2B95A
+      bg_color: $c_glass_on
     widgets:
       - obj:
           id: pfb_pasillo
           align: TOP_MID
           width: 100%
           height: 61
-          bg_color: 0x6B7686
+          bg_color: $c_blind
           bg_opa: COVER
           border_width: 0
           radius: 0
@@ -70,21 +85,21 @@
           scrollable: false
           clickable: false
           widgets:
-          - obj: {x: 0, y: 5, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
-          - obj: {x: 0, y: 12, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
-          - obj: {x: 0, y: 19, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
-          - obj: {x: 0, y: 26, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
-          - obj: {x: 0, y: 33, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
-          - obj: {x: 0, y: 40, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
-          - obj: {x: 0, y: 47, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
-          - obj: {x: 0, y: 54, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 5, width: 100%, height: 2, bg_color: $c_floor_line, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 12, width: 100%, height: 2, bg_color: $c_floor_line, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 19, width: 100%, height: 2, bg_color: $c_floor_line, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 26, width: 100%, height: 2, bg_color: $c_floor_line, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 33, width: 100%, height: 2, bg_color: $c_floor_line, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 40, width: 100%, height: 2, bg_color: $c_floor_line, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 47, width: 100%, height: 2, bg_color: $c_floor_line, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 54, width: 100%, height: 2, bg_color: $c_floor_line, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
 - button:
     id: pfc_pasillo
     x: 240
     y: 407
     width: 126
     height: 26
-    bg_color: 0x262E3A
+    bg_color: $c_btn
     bg_opa: COVER
     radius: 13
     border_width: 0
@@ -92,39 +107,24 @@
     outline_width: 0
     pad_all: 0
     pressed:
-      bg_color: 0x3A4555
+      bg_color: $c_btn_press
     widgets:
       - label:
           id: pfl_pasillo
           text: "Pasillo · 100%"
           align: CENTER
           text_font: f_small
-          text_color: 0xFFFFFF
+          text_color: $c_white
     on_click:
       - script.execute:
           id: open_cover
           i: 5
 - obj:
-    x: 133
-    y: 343
-    width: 61
-    height: 49
-    bg_color: 0x1D2733
-    bg_opa: COVER
-    radius: 2
-    shadow_width: 0
-    outline_width: 0
-    pad_all: 0
-    scrollable: false
-    border_width: 3
-    border_color: 0xB8BEC7
-    clickable: false
-- obj:
     x: 400
     y: 160
     width: 85
     height: 73
-    bg_color: 0x2B5070
+    bg_color: $c_glass
     bg_opa: COVER
     radius: 2
     shadow_width: 0
@@ -132,7 +132,7 @@
     pad_all: 0
     scrollable: false
     border_width: 3
-    border_color: 0xB8BEC7
+    border_color: $c_text_sec
     clickable: false
     widgets:
       - obj:
@@ -140,7 +140,7 @@
           align: TOP_MID
           width: 100%
           height: 67
-          bg_color: 0x6B7686
+          bg_color: $c_blind
           bg_opa: COVER
           border_width: 0
           radius: 0
@@ -148,22 +148,22 @@
           scrollable: false
           clickable: false
           widgets:
-          - obj: {x: 0, y: 5, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
-          - obj: {x: 0, y: 12, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
-          - obj: {x: 0, y: 19, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
-          - obj: {x: 0, y: 26, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
-          - obj: {x: 0, y: 33, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
-          - obj: {x: 0, y: 40, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
-          - obj: {x: 0, y: 47, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
-          - obj: {x: 0, y: 54, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
-          - obj: {x: 0, y: 61, width: 100%, height: 2, bg_color: 0x4E5868, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 5, width: 100%, height: 2, bg_color: $c_floor_line, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 12, width: 100%, height: 2, bg_color: $c_floor_line, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 19, width: 100%, height: 2, bg_color: $c_floor_line, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 26, width: 100%, height: 2, bg_color: $c_floor_line, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 33, width: 100%, height: 2, bg_color: $c_floor_line, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 40, width: 100%, height: 2, bg_color: $c_floor_line, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 47, width: 100%, height: 2, bg_color: $c_floor_line, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 54, width: 100%, height: 2, bg_color: $c_floor_line, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
+          - obj: {x: 0, y: 61, width: 100%, height: 2, bg_color: $c_floor_line, bg_opa: COVER, border_width: 0, radius: 0, pad_all: 0, clickable: false}
 - button:
     id: pfc_principal
     x: 372
     y: 242
     width: 142
     height: 26
-    bg_color: 0x262E3A
+    bg_color: $c_btn
     bg_opa: COVER
     radius: 13
     border_width: 0
@@ -171,14 +171,14 @@
     outline_width: 0
     pad_all: 0
     pressed:
-      bg_color: 0x3A4555
+      bg_color: $c_btn_press
     widgets:
       - label:
           id: pfl_principal
           text: "Principal · 100%"
           align: CENTER
           text_font: f_small
-          text_color: 0xFFFFFF
+          text_color: $c_white
     on_click:
       - script.execute:
           id: open_cover

@@ -4,7 +4,7 @@
     y: 8
     width: 590
     height: 452
-    bg_color: 0x2B3340
+    bg_color: $c_wall
     bg_opa: COVER
     radius: 10
     shadow_width: 0
@@ -19,7 +19,7 @@
     y: 270
     width: 137
     height: 181
-    bg_color: 0x1A2029
+    bg_color: $c_tile
     bg_opa: COVER
     radius: 6
     shadow_width: 0
@@ -34,7 +34,7 @@
     y: 270
     width: 186
     height: 181
-    bg_color: 0x1A2029
+    bg_color: $c_tile
     bg_opa: COVER
     radius: 6
     shadow_width: 0
@@ -49,7 +49,7 @@
     y: 270
     width: 225
     height: 181
-    bg_color: 0x1A2029
+    bg_color: $c_tile
     bg_opa: COVER
     radius: 6
     shadow_width: 0
@@ -58,9 +58,9 @@
     scrollable: false
     border_width: 0
     pressed:
-      bg_color: 0x222A35
+      bg_color: $c_tile_press
     checked:
-      bg_color: 0x3D2E0F
+      bg_color: $c_amber_bg
     on_click:
       - homeassistant.action:
           action: light.toggle
@@ -72,7 +72,7 @@
     y: 210
     width: 335
     height: 49
-    bg_color: 0x1A2029
+    bg_color: $c_tile
     bg_opa: COVER
     radius: 6
     shadow_width: 0
@@ -81,9 +81,9 @@
     scrollable: false
     border_width: 0
     pressed:
-      bg_color: 0x222A35
+      bg_color: $c_tile_press
     checked:
-      bg_color: 0x3D2E0F
+      bg_color: $c_amber_bg
     on_click:
       - homeassistant.action:
           action: light.toggle
@@ -95,7 +95,7 @@
     y: 17
     width: 98
     height: 181
-    bg_color: 0x1A2029
+    bg_color: $c_tile
     bg_opa: COVER
     radius: 6
     shadow_width: 0
@@ -110,7 +110,7 @@
     y: 17
     width: 462
     height: 181
-    bg_color: 0x1A2029
+    bg_color: $c_tile
     bg_opa: COVER
     radius: 6
     shadow_width: 0
@@ -119,9 +119,9 @@
     scrollable: false
     border_width: 0
     pressed:
-      bg_color: 0x222A35
+      bg_color: $c_tile_press
     checked:
-      bg_color: 0x3D2E0F
+      bg_color: $c_amber_bg
     on_click:
       - homeassistant.action:
           action: light.toggle
@@ -133,7 +133,7 @@
     y: 204
     width: 225
     height: 54
-    bg_color: 0x1A2029
+    bg_color: $c_tile
     bg_opa: COVER
     radius: 6
     shadow_width: 0
@@ -142,9 +142,9 @@
     scrollable: false
     border_width: 0
     pressed:
-      bg_color: 0x222A35
+      bg_color: $c_tile_press
     checked:
-      bg_color: 0x3D2E0F
+      bg_color: $c_amber_bg
     on_click:
       - homeassistant.action:
           action: light.toggle
@@ -156,7 +156,7 @@
     y: 258
     width: 50
     height: 13
-    bg_color: 0x1A2029
+    bg_color: $c_tile
     bg_opa: COVER
     radius: 0
     shadow_width: 0
@@ -166,14 +166,14 @@
     border_width: 0
     clickable: false
     checked:
-      bg_color: 0x3D2E0F
+      bg_color: $c_amber_bg
 - obj:
     id: pld1_1
     x: 212
     y: 258
     width: 50
     height: 13
-    bg_color: 0x1A2029
+    bg_color: $c_tile
     bg_opa: COVER
     radius: 0
     shadow_width: 0
@@ -183,14 +183,14 @@
     border_width: 0
     clickable: false
     checked:
-      bg_color: 0x3D2E0F
+      bg_color: $c_amber_bg
 - obj:
     id: pld1_2
     x: 36
     y: 197
     width: 60
     height: 13
-    bg_color: 0x1A2029
+    bg_color: $c_tile
     bg_opa: COVER
     radius: 0
     shadow_width: 0
@@ -200,14 +200,14 @@
     border_width: 0
     clickable: false
     checked:
-      bg_color: 0x3D2E0F
+      bg_color: $c_amber_bg
 - obj:
     id: pld1_3
     x: 157
     y: 197
     width: 50
     height: 13
-    bg_color: 0x1A2029
+    bg_color: $c_tile
     bg_opa: COVER
     radius: 0
     shadow_width: 0
@@ -217,14 +217,14 @@
     border_width: 0
     clickable: false
     checked:
-      bg_color: 0x3D2E0F
+      bg_color: $c_amber_bg
 - obj:
     id: pld1_4
     x: 351
     y: 212
     width: 13
     height: 44
-    bg_color: 0x1A2029
+    bg_color: $c_tile
     bg_opa: COVER
     radius: 0
     shadow_width: 0
@@ -234,14 +234,14 @@
     border_width: 0
     clickable: false
     checked:
-      bg_color: 0x3D2E0F
+      bg_color: $c_amber_bg
 - obj:
     id: pld1_5
     x: 399
     y: 258
     width: 50
     height: 13
-    bg_color: 0x1A2029
+    bg_color: $c_tile
     bg_opa: COVER
     radius: 0
     shadow_width: 0
@@ -251,14 +251,14 @@
     border_width: 0
     clickable: false
     checked:
-      bg_color: 0x3D2E0F
+      bg_color: $c_amber_bg
 - obj:
     id: pld1_6
     x: 587
     y: 212
     width: 10
     height: 44
-    bg_color: 0x1A2029
+    bg_color: $c_tile
     bg_opa: COVER
     radius: 0
     shadow_width: 0
@@ -268,107 +268,107 @@
     border_width: 0
     clickable: false
     checked:
-      bg_color: 0x3D2E0F
+      bg_color: $c_amber_bg
 - line:
     points: [{x: 21, y: 180}, {x: 63, y: 180}]
     line_width: 2
-    line_color: 0x343D4A
+    line_color: $c_stairs
     line_rounded: true
 - line:
     points: [{x: 70, y: 180}, {x: 112, y: 180}]
     line_width: 2
-    line_color: 0x343D4A
+    line_color: $c_stairs
     line_rounded: true
 - line:
     points: [{x: 21, y: 159}, {x: 63, y: 159}]
     line_width: 2
-    line_color: 0x343D4A
+    line_color: $c_stairs
     line_rounded: true
 - line:
     points: [{x: 70, y: 159}, {x: 112, y: 159}]
     line_width: 2
-    line_color: 0x343D4A
+    line_color: $c_stairs
     line_rounded: true
 - line:
     points: [{x: 21, y: 139}, {x: 63, y: 139}]
     line_width: 2
-    line_color: 0x343D4A
+    line_color: $c_stairs
     line_rounded: true
 - line:
     points: [{x: 70, y: 139}, {x: 112, y: 139}]
     line_width: 2
-    line_color: 0x343D4A
+    line_color: $c_stairs
     line_rounded: true
 - line:
     points: [{x: 21, y: 118}, {x: 63, y: 118}]
     line_width: 2
-    line_color: 0x343D4A
+    line_color: $c_stairs
     line_rounded: true
 - line:
     points: [{x: 70, y: 118}, {x: 112, y: 118}]
     line_width: 2
-    line_color: 0x343D4A
+    line_color: $c_stairs
     line_rounded: true
 - line:
     points: [{x: 21, y: 97}, {x: 63, y: 97}]
     line_width: 2
-    line_color: 0x343D4A
+    line_color: $c_stairs
     line_rounded: true
 - line:
     points: [{x: 70, y: 97}, {x: 112, y: 97}]
     line_width: 2
-    line_color: 0x343D4A
+    line_color: $c_stairs
     line_rounded: true
 - line:
     points: [{x: 21, y: 76}, {x: 63, y: 76}]
     line_width: 2
-    line_color: 0x343D4A
+    line_color: $c_stairs
     line_rounded: true
 - line:
     points: [{x: 70, y: 76}, {x: 112, y: 76}]
     line_width: 2
-    line_color: 0x343D4A
+    line_color: $c_stairs
     line_rounded: true
 - line:
     points: [{x: 21, y: 56}, {x: 63, y: 56}]
     line_width: 2
-    line_color: 0x343D4A
+    line_color: $c_stairs
     line_rounded: true
 - line:
     points: [{x: 70, y: 56}, {x: 112, y: 56}]
     line_width: 2
-    line_color: 0x343D4A
+    line_color: $c_stairs
     line_rounded: true
 - line:
     points: [{x: 21, y: 35}, {x: 63, y: 35}]
     line_width: 2
-    line_color: 0x343D4A
+    line_color: $c_stairs
     line_rounded: true
 - line:
     points: [{x: 70, y: 35}, {x: 112, y: 35}]
     line_width: 2
-    line_color: 0x343D4A
+    line_color: $c_stairs
     line_rounded: true
 - line:
     points: [{x: 66, y: 194}, {x: 66, y: 21}]
     line_width: 3
-    line_color: 0x343D4A
+    line_color: $c_stairs
     line_rounded: true
 - line:
     id: plf_0_1
     points: [{x: 350, y: 187}, {x: 350, y: 28}]
     line_width: 6
-    line_color: 0x4A5260
+    line_color: $c_fixture
     line_rounded: true
     checked:
-      line_color: 0xF5B841
+      line_color: $c_amber
 - obj:
     id: plf_1_1
     x: 281
     y: 226
     width: 16
     height: 16
-    bg_color: 0x4A5260
+    bg_color: $c_fixture
     bg_opa: COVER
     radius: 8
     shadow_width: 0
@@ -378,22 +378,31 @@
     border_width: 0
     clickable: false
     checked:
-      bg_color: 0xF5B841
+      bg_color: $c_amber
 - line:
     id: plf_2_1
     points: [{x: 504, y: 294}, {x: 575, y: 294}]
     line_width: 6
-    line_color: 0x4A5260
+    line_color: $c_fixture
     line_rounded: true
     checked:
-      line_color: 0xF5B841
+      line_color: $c_amber
+- image:
+    id: plg_0_1
+    src: gimg_plg_0_1
+    x: 331
+    y: 454
+    opa: TRANSP
+    clickable: false
+    checked:
+      opa: COVER
 - obj:
     id: plx_0_1
     x: 348
     y: 462
     width: 20
     height: 6
-    bg_color: 0x4A5260
+    bg_color: $c_fixture
     bg_opa: COVER
     radius: 3
     shadow_width: 0
@@ -403,14 +412,45 @@
     border_width: 0
     clickable: false
     checked:
-      bg_color: 0xF5B841
+      bg_color: $c_amber
+- button:
+    id: plt_x0_1
+    x: 336
+    y: 453
+    width: 44
+    height: 24
+    bg_color: $c_tile
+    bg_opa: TRANSP
+    radius: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    pressed:
+      bg_opa: 18%
+      bg_color: $c_white
+    on_click:
+      - homeassistant.action:
+          action: light.toggle
+          data:
+            entity_id: light.luces_exterior
+- image:
+    id: plg_1_1
+    src: gimg_plg_1_1
+    x: 515
+    y: -14
+    opa: TRANSP
+    clickable: false
+    checked:
+      opa: COVER
 - obj:
     id: plx_1_1
     x: 532
     y: 0
     width: 20
     height: 6
-    bg_color: 0x4A5260
+    bg_color: $c_fixture
     bg_opa: COVER
     radius: 3
     shadow_width: 0
@@ -420,14 +460,36 @@
     border_width: 0
     clickable: false
     checked:
-      bg_color: 0xF5B841
+      bg_color: $c_amber
+- button:
+    id: plt_x1_1
+    x: 520
+    y: -9
+    width: 44
+    height: 24
+    bg_color: $c_tile
+    bg_opa: TRANSP
+    radius: 0
+    shadow_width: 0
+    outline_width: 0
+    pad_all: 0
+    scrollable: false
+    border_width: 0
+    pressed:
+      bg_opa: 18%
+      bg_color: $c_white
+    on_click:
+      - homeassistant.action:
+          action: light.toggle
+          data:
+            entity_id: light.luces_exterior
 - obj:
     id: pwb_pasillo
     x: 10
     y: 209
     width: 8
     height: 50
-    bg_color: 0x4A5260
+    bg_color: $c_fixture
     bg_opa: COVER
     radius: 4
     shadow_width: 0
@@ -442,7 +504,7 @@
     y: 223
     width: 50
     height: 22
-    bg_color: 0x262E3A
+    bg_color: $c_btn
     bg_opa: COVER
     radius: 11
     border_width: 0
@@ -450,14 +512,14 @@
     outline_width: 0
     pad_all: 0
     pressed:
-      bg_color: 0x3A4555
+      bg_color: $c_btn_press
     widgets:
       - label:
           id: pwl_pasillo
           text: "100%"
           align: CENTER
           text_font: f_small
-          text_color: 0xFFFFFF
+          text_color: $c_white
     on_click:
       - script.execute:
           id: open_cover
@@ -468,7 +530,7 @@
     y: 450
     width: 66
     height: 8
-    bg_color: 0x4A5260
+    bg_color: $c_fixture
     bg_opa: COVER
     radius: 4
     shadow_width: 0
@@ -483,7 +545,7 @@
     y: 419
     width: 60
     height: 26
-    bg_color: 0x262E3A
+    bg_color: $c_btn
     bg_opa: COVER
     radius: 13
     border_width: 0
@@ -491,14 +553,14 @@
     outline_width: 0
     pad_all: 0
     pressed:
-      bg_color: 0x3A4555
+      bg_color: $c_btn_press
     widgets:
       - label:
           id: pwl_bano_blanco
           text: "100%"
           align: CENTER
           text_font: f_small
-          text_color: 0xFFFFFF
+          text_color: $c_white
     on_click:
       - script.execute:
           id: open_cover
@@ -509,7 +571,7 @@
     y: 450
     width: 77
     height: 8
-    bg_color: 0x4A5260
+    bg_color: $c_fixture
     bg_opa: COVER
     radius: 4
     shadow_width: 0
@@ -524,7 +586,7 @@
     y: 419
     width: 60
     height: 26
-    bg_color: 0x262E3A
+    bg_color: $c_btn
     bg_opa: COVER
     radius: 13
     border_width: 0
@@ -532,14 +594,14 @@
     outline_width: 0
     pad_all: 0
     pressed:
-      bg_color: 0x3A4555
+      bg_color: $c_btn_press
     widgets:
       - label:
           id: pwl_dorm
           text: "100%"
           align: CENTER
           text_font: f_small
-          text_color: 0xFFFFFF
+          text_color: $c_white
     on_click:
       - script.execute:
           id: open_cover
@@ -550,7 +612,7 @@
     y: 450
     width: 77
     height: 8
-    bg_color: 0x4A5260
+    bg_color: $c_fixture
     bg_opa: COVER
     radius: 4
     shadow_width: 0
@@ -565,7 +627,7 @@
     y: 419
     width: 60
     height: 26
-    bg_color: 0x262E3A
+    bg_color: $c_btn
     bg_opa: COVER
     radius: 13
     border_width: 0
@@ -573,14 +635,14 @@
     outline_width: 0
     pad_all: 0
     pressed:
-      bg_color: 0x3A4555
+      bg_color: $c_btn_press
     widgets:
       - label:
           id: pwl_despacho
           text: "100%"
           align: CENTER
           text_font: f_small
-          text_color: 0xFFFFFF
+          text_color: $c_white
     on_click:
       - script.execute:
           id: open_cover
@@ -591,7 +653,7 @@
     y: 10
     width: 77
     height: 8
-    bg_color: 0x4A5260
+    bg_color: $c_fixture
     bg_opa: COVER
     radius: 4
     shadow_width: 0
@@ -606,7 +668,7 @@
     y: 23
     width: 60
     height: 26
-    bg_color: 0x262E3A
+    bg_color: $c_btn
     bg_opa: COVER
     radius: 13
     border_width: 0
@@ -614,14 +676,14 @@
     outline_width: 0
     pad_all: 0
     pressed:
-      bg_color: 0x3A4555
+      bg_color: $c_btn_press
     widgets:
       - label:
           id: pwl_cocina
           text: "100%"
           align: CENTER
           text_font: f_small
-          text_color: 0xFFFFFF
+          text_color: $c_white
     on_click:
       - script.execute:
           id: open_cover
@@ -632,7 +694,7 @@
     y: 10
     width: 77
     height: 8
-    bg_color: 0x4A5260
+    bg_color: $c_fixture
     bg_opa: COVER
     radius: 4
     shadow_width: 0
@@ -647,7 +709,7 @@
     y: 23
     width: 60
     height: 26
-    bg_color: 0x262E3A
+    bg_color: $c_btn
     bg_opa: COVER
     radius: 13
     border_width: 0
@@ -655,14 +717,14 @@
     outline_width: 0
     pad_all: 0
     pressed:
-      bg_color: 0x3A4555
+      bg_color: $c_btn_press
     widgets:
       - label:
           id: pwl_sala
           text: "100%"
           align: CENTER
           text_font: f_small
-          text_color: 0xFFFFFF
+          text_color: $c_white
     on_click:
       - script.execute:
           id: open_cover
@@ -673,7 +735,7 @@
     y: 30
     width: 8
     height: 154
-    bg_color: 0x4A5260
+    bg_color: $c_fixture
     bg_opa: COVER
     radius: 4
     shadow_width: 0
@@ -688,7 +750,7 @@
     y: 94
     width: 60
     height: 26
-    bg_color: 0x262E3A
+    bg_color: $c_btn
     bg_opa: COVER
     radius: 13
     border_width: 0
@@ -696,14 +758,14 @@
     outline_width: 0
     pad_all: 0
     pressed:
-      bg_color: 0x3A4555
+      bg_color: $c_btn_press
     widgets:
       - label:
           id: pwl_estor
           text: "100%"
           align: CENTER
           text_font: f_small
-          text_color: 0xFFFFFF
+          text_color: $c_white
     on_click:
       - script.execute:
           id: open_cover
@@ -713,7 +775,7 @@
     y: 322
     width: 8
     height: 77
-    bg_color: 0x4A5260
+    bg_color: $c_fixture
     bg_opa: COVER
     radius: 4
     shadow_width: 0
@@ -727,40 +789,40 @@
     x: 68
     y: 340
     text_font: f_small
-    text_color: 0xC9CED6
+    text_color: $c_text_soft
 - label:
     text: "Dormitorio"
     x: 221
     y: 340
     text_font: f_small
-    text_color: 0xC9CED6
+    text_color: $c_text_soft
 - label:
     text: "Estudo"
     x: 429
     y: 340
     text_font: f_small
-    text_color: 0xC9CED6
+    text_color: $c_text_soft
 - label:
     text: "Pasillo"
     x: 205
     y: 225
     text_font: f_small
-    text_color: 0xC9CED6
+    text_color: $c_text_soft
 - label:
     text: "Cociña"
     x: 187
     y: 99
     text_font: f_small
-    text_color: 0xC9CED6
+    text_color: $c_text_soft
 - label:
     text: "Salón"
     x: 467
     y: 99
     text_font: f_small
-    text_color: 0xC9CED6
+    text_color: $c_text_soft
 - label:
     text: "Entrada"
     x: 482
     y: 225
     text_font: f_small
-    text_color: 0xC9CED6
+    text_color: $c_text_soft

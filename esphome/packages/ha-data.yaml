@@ -1,5 +1,16 @@
 # Datos que el panel lee de Home Assistant (hora, tiempo, consumo), cálculo local del sol
 # e historial de las mini-gráficas (panel_helpers.h: sp_temp, sp_hum, sp_power)
+script:
+  # Redibuja todo lo que depende del máximo de consumo (escala de los arcos, colores, "lo que queda")
+  - id: pw_redraw
+    then:
+      - lambda: |-
+          panel::pw_limits_apply(panel::obj_of(id(arc_power)), panel::obj_of(id(sl_pw_arc)), panel::obj_of(id(m_power_max)));
+          panel::power_show(panel::power_fresh ? panel::power_last : NAN, panel::obj_of(id(lbl_power)),
+                            panel::obj_of(id(m_power)), panel::obj_of(id(arc_power)), panel::obj_of(id(m_power_free)));
+          panel::sleep_power_show(panel::obj_of(id(sl_pw_arc)), panel::obj_of(id(sl_pw_icon)),
+                                  panel::obj_of(id(sl_pw_now)), panel::obj_of(id(sl_pw_free)));
+
 time:
   - platform: homeassistant
     id: ha_time
@@ -31,6 +42,8 @@ sun:
 binary_sensor:
   # Automatización "Fora da casa" (input_boolean en HA) → interruptor y tarjeta de la página Automatizacións
   - platform: homeassistant
+    # o primeiro estado (ao arrancar) tamén ten que pintar a pantalla
+    trigger_on_initial_state: true
     id: au_away
     entity_id: input_boolean.fora_da_casa
     on_state:
@@ -47,10 +60,10 @@ binary_sensor:
           text: !lambda 'return std::string(x ? "Activada: a casa parece habitada" : "Desactivada");'
       - lvgl.widget.update:
           id: au_away_state
-          text_color: !lambda "return lv_color_hex(x ? 0xF5B841 : 0xB8BEC7);"
+          text_color: !lambda "return lv_color_hex(x ? $c_amber : $c_text_sec);"
       - lvgl.widget.update:
           id: au_away_icon
-          text_color: !lambda "return lv_color_hex(x ? 0xF5B841 : 0xB8BEC7);"
+          text_color: !lambda "return lv_color_hex(x ? $c_amber : $c_text_sec);"
 
 text_sensor:
   - platform: sun
@@ -126,28 +139,57 @@ sensor:
       - lambda: |-
           panel::power_show(x, panel::obj_of(id(lbl_power)), panel::obj_of(id(m_power)),
                             panel::obj_of(id(arc_power)), panel::obj_of(id(m_power_free)));
-      # Aviso a pantalla completa desde 2,7 kW; se rearma al bajar de 2,4 kW
+          // Pantalla de reposo: consumo actual y lo que queda (después de power_show, que marca si es reciente)
+          panel::sleep_power_show(panel::obj_of(id(sl_pw_arc)), panel::obj_of(id(sl_pw_icon)),
+                                  panel::obj_of(id(sl_pw_now)), panel::obj_of(id(sl_pw_free)));
+      # Aviso a pantalla completa con destellos desde input_number.consumo_aviso; se rearma 300 W por debajo
       - if:
           condition:
-            lambda: "return !std::isnan(x) && x >= 2.7f && id(pw_armed);"
+            lambda: "return !std::isnan(x) && x * 1000 >= panel::pw_alarm_w && id(pw_armed);"
           then:
             - lambda: "id(pw_armed) = false;"
-            - lvgl.label.update:
-                id: pw_alarm_val
-                text: !lambda |-
-                  char b[40];
-                  snprintf(b, sizeof(b), "Consumo moi alto: %.1f kW", x);
-                  for (char *c = b; *c; c++) if (*c == '.') *c = ',';
-                  return std::string(b);
-            - lvgl.widget.show: pw_alarm
+            - script.execute: {id: pw_alarm_show, w: !lambda "return x * 1000;"}
+      # Mientras está el aviso, el número sigue al consumo
       - if:
           condition:
-            lambda: "return !std::isnan(x) && x < 2.4f && !id(pw_armed);"
+            lambda: "return !std::isnan(x) && !id(pw_armed) && !lv_obj_has_flag(panel::obj_of(id(pw_alarm)), LV_OBJ_FLAG_HIDDEN);"
+          then:
+            - lvgl.label.update:
+                id: pw_alarm_val
+                text: !lambda "return panel::alarm_text(x * 1000);"
+      - if:
+          condition:
+            lambda: "return !std::isnan(x) && x * 1000 < panel::pw_rearm_w() && !id(pw_armed);"
           then:
             - lambda: "id(pw_armed) = true;"
             - lvgl.widget.hide: pw_alarm
       - lambda: |-
           if (sp_power.count == 0) { sp_power.add(x * 1000); panel::draw(id(sk_power), sp_power, 186, 60); }
+  # Límites de consumo (W) desde HA (home-assistant/packages/consumo.yaml). Si no llegan, se quedan los
+  # valores por defecto de las substitutions (global pw_defaults).
+  - platform: homeassistant
+    id: pw_max_ha
+    entity_id: input_number.consumo_maximo
+    on_value:
+      - if:
+          condition:
+            lambda: "return !std::isnan(x) && x > 0;"
+          then:
+            - lambda: |-
+                panel::pw_max_w = x;
+                ESP_LOGI("panel", "Consumo máximo desde HA: %.0f W", x);
+            - script.execute: pw_redraw
+  - platform: homeassistant
+    id: pw_alarm_ha
+    entity_id: input_number.consumo_aviso
+    on_value:
+      - if:
+          condition:
+            lambda: "return !std::isnan(x) && x > 0;"
+          then:
+            - lambda: |-
+                panel::pw_alarm_w = x;
+                ESP_LOGI("panel", "Aviso de consumo desde HA: %.0f W", x);
   # Nubes (%) del pronóstico: para saber si el sol da de verdad en cada ventana
   - platform: homeassistant
     id: wx_cloud
