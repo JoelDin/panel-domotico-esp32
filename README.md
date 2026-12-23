@@ -291,7 +291,9 @@ Cada pieza es independiente: si no la usas, quita su paquete de `panel-8048s070.
   `input_number.gasoil_litros_por_cm` con un rellenado), consumo semanal y días que quedan, y avisa al móvil.
 - **Calefacción** (`home-assistant/rehau-adb/` y `packages/calefaccion.yaml`; en la pantalla,
   `packages/heating.yaml`): para un termostato REHAU NEA Smart 2.0, cuya nube no deja entrar a HA. Lee la app
-  oficial en un móvil Android enchufado por USB a la Raspberry (ADB + `uiautomator`) y sirve los datos en JSON.
+  oficial en un móvil Android enchufado por USB a la Raspberry (ADB + uiautomator2, instalado en un venv:
+  `python3 -m venv /opt/rehau-adb/venv && /opt/rehau-adb/venv/bin/pip install uiautomator2`) y sirve los datos
+  en JSON. Con WebView 159 o posterior, `uiautomator dump` ya no funciona en la app; uiautomator2 sí.
 - **Cámara** (`home-assistant/camara-movil/` y `packages/camara_movil.yaml`; en la pantalla,
   `packages/camera.yaml`): un móvil viejo con IP Webcam. El servicio de la Raspberry lo busca por su MAC aunque
   cambie de IP y le sirve las fotos al panel.

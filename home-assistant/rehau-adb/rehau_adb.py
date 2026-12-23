@@ -2,7 +2,10 @@
 """Lee a calefacción REHAU NEA SMART 2.0 desde a app oficial dun móbil Android conectado
 por USB á Raspberry (ADB), e serve os datos en JSON a Home Assistant.
 
-- Lectura: `uiautomator dump` da pantalla da app (é un WebView, pero expón os textos).
+- Lectura: árbol de accesibilidade da pantalla da app (é un WebView, pero expón os textos) con uiautomator2
+  (no venv /opt/rehau-adb/venv). `uiautomator dump` xa non vale desde o WebView 159 (17/12/2026): o WebView
+  non para de mandar eventos e o dump falla con "could not get idle state"; uiautomator2 le sen agardar a
+  que a pantalla estea quieta. Se uiautomator2 non está ou falla, próbase o dump de sempre.
 - Cada REFRESH_S reinicia a app para que volva cargar os datos da nube de REHAU.
 - GET  http://127.0.0.1:8085/state   → {"ok", "updated", "outside", "zones": {nome: {...}}}
 - POST http://127.0.0.1:8085/set?zone=Bajo&temp=21.5  → cambia a consigna (pulsa −/+ na app).
@@ -55,9 +58,26 @@ def start_app(force=False):
     time.sleep(8)
 
 
+_u2 = None
+
+
+def hierarchy():
+    """XML da pantalla: uiautomator2 (non agarda a que estea quieta) ou, se falla, `uiautomator dump`."""
+    global _u2
+    try:
+        import uiautomator2
+        if _u2 is None:
+            _u2 = uiautomator2.connect(adb("get-serialno").strip() or None)
+        return _u2.dump_hierarchy(compressed=False)
+    except Exception as e:  # noqa: BLE001  (sen uiautomator2, móbil desconectado, servidor do móbil caído…)
+        print("uiautomator2 non dispoñible, probo uiautomator dump:", e, flush=True)
+        _u2 = None
+        return adb("exec-out", "uiautomator", "dump", "/dev/tty")
+
+
 def dump():
     """Nodos da app en orde: (texto, clicable, (x, y) centro)."""
-    raw = adb("exec-out", "uiautomator", "dump", "/dev/tty")
+    raw = hierarchy()
     i = raw.find("<?xml")
     j = raw.rfind("</hierarchy>")
     if i < 0 or j < 0:
@@ -76,8 +96,9 @@ TEMP = re.compile(r"^(-?\d+(?:\.\d)?)°$")
 SET = re.compile(r"^(\d+(?:\.\d)?)$")
 
 
-def parse(nodes):
-    """Pantalla principal: 'Zone N', despois por zona nome, temperatura e consigna (ou --.-)."""
+def parse(nodes, scrolled=False):
+    """Pantalla principal: 'Zone N', despois por zona nome, temperatura e consigna (ou --.-).
+    scrolled: a lista está desprazada e 'Zone N' pode non verse (empézase xa dentro das zonas)."""
     texts = [(t.strip(), xy) for t, _, xy in nodes]
     outside = None
     for t, _ in texts:
@@ -85,7 +106,7 @@ def parse(nodes):
         if m:
             outside = float(m.group(1))
             break
-    zones, cur, in_zones = {}, None, False
+    zones, cur, in_zones = {}, None, scrolled
     glyphs = [t for t, _ in texts if t and all(0xE000 <= ord(ch) <= 0xF8FF for ch in t)]
     for k, (t, xy) in enumerate(texts):
         if re.match(r"^Zone \d+$", t):
@@ -114,6 +135,29 @@ def parse(nodes):
     return outside, zones, glyphs
 
 
+_swipe_blocked_until = 0.0
+
+
+def zones_below():
+    """O WebView 159 só expón as zonas que están en pantalla: baixa a lista, le as que faltan e volve arriba.
+    Desprazar precisa en MIUI "Depuración USB (configuración de seguridade)"; sen ela, devolve {} e non o
+    volve intentar ata dentro dunha hora."""
+    global _swipe_blocked_until
+    if time.time() < _swipe_blocked_until:
+        return {}
+    out = sh("input swipe 540 1600 540 800 300")
+    if "INJECT_EVENTS" in out or "SecurityException" in out:
+        _swipe_blocked_until = time.time() + 3600
+        print("MIUI non deixa desprazar a app: só se len as zonas que se ven", flush=True)
+        return {}
+    time.sleep(1.5)
+    try:
+        _, zones, _ = parse(dump(), scrolled=True)
+    finally:
+        sh("input swipe 540 800 540 1600 300")   # arriba outra vez (no principio, tirar refresca)
+    return {n: z for n, z in zones.items() if "temp" in z}
+
+
 def read_once():
     if not adb("get-state").strip() == "device":
         raise RuntimeError("móbil non conectado por ADB")
@@ -129,6 +173,8 @@ def read_once():
         outside, zones, glyphs = parse(dump())
     if not zones:
         raise RuntimeError("non se atopan zonas na pantalla da app")
+    for n, z in zones_below().items():
+        zones.setdefault(n, z)
     return outside, zones, glyphs
 
 

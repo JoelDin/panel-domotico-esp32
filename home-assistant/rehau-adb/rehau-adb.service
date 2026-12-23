@@ -7,10 +7,11 @@ Wants=network-online.target
 User=dietpi
 SupplementaryGroups=plugdev
 ExecStartPre=/usr/bin/adb start-server
-ExecStart=/usr/bin/python3 /opt/rehau-adb/rehau_adb.py
+# Python do venv con uiautomator2 (python3 -m venv /opt/rehau-adb/venv && /opt/rehau-adb/venv/bin/pip install uiautomator2)
+ExecStart=/opt/rehau-adb/venv/bin/python /opt/rehau-adb/rehau_adb.py
 Restart=always
 RestartSec=20
-MemoryMax=64M
+MemoryMax=96M
 
 [Install]
 WantedBy=multi-user.target
