@@ -106,7 +106,7 @@ lo recarga. También mantiene entradas ARP fijas para los aparatos que no contes
 | Sunton ESP32-8048S070C | Pantalla de 7", 800×480, ESP32-S3 con 8 MB de PSRAM |
 | Cargador USB-C de 2 A o más | Con menos, el panel puede reiniciarse |
 | Aparatos Tuya / Smart Life | Luces, motores de persiana, medidor de consumo… Sirve cualquier aparato que exponga entidades en HA |
-| Carcasa impresa en 3D (opcional) | En `carcasa/`, con hueco para una batería |
+| Carcasa impresa en 3D (opcional) | En `carcasa/`: de pared con hueco para batería, o en `carcasa/sobremesa/` fina y con trípode inclinado 10° (hecha en Blender) |
 
 ---
 
@@ -362,5 +362,6 @@ home-assistant/
 ├── camara-movil/, rehau-adb/, fotos-panel/   servicios de la Raspberry para la cámara, la calefacción y las fotos
 └── tuya-local-devices/     perfil de Tuya Local del deshumidificador
 carcasa/                    carcasa imprimible en 3D (STL + script que la genera)
+  sobremesa/                versión de sobremesa con trípode (script de Blender, .blend, STL y renders)
 docs/img/                   vistas previas del plano
 ```
