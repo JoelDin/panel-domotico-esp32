@@ -294,6 +294,10 @@ Cada pieza es independiente: si no la usas, quita su paquete de `panel-8048s070.
   oficial en un móvil Android enchufado por USB a la Raspberry (ADB + uiautomator2, instalado en un venv:
   `python3 -m venv /opt/rehau-adb/venv && /opt/rehau-adb/venv/bin/pip install uiautomator2`) y sirve los datos
   en JSON. Con WebView 159 o posterior, `uiautomator dump` ya no funciona en la app; uiautomator2 sí.
+  Un vixía (`rehau-adb/vixia.py` + `rehau-vixia.timer`, cada 5 min) comprueba la cadena entera (móvil por ADB,
+  pantalla y app, batería cargando, servicio, lectura reciente y con sentido, dato en HA), la arregla por pasos
+  (encender pantalla y abrir app → reiniciar `rehau-adb` → reiniciar ADB → reconectar el USB por software) y
+  publica `sensor.calefaccion_vixia`; una automatización avisa al móvil solo al fallar y al recuperarse.
 - **Cámara** (`home-assistant/camara-movil/` y `packages/camara_movil.yaml`; en la pantalla,
   `packages/camera.yaml`): un móvil viejo con IP Webcam. El servicio de la Raspberry lo busca por su MAC aunque
   cambie de IP y le sirve las fotos al panel.

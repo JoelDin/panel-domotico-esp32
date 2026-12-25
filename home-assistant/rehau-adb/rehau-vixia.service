@@ -1,0 +1,9 @@
+[Unit]
+Description=Vixía da calefacción REHAU: comproba móbil, app, rehau-adb e HA e arranxa o que poida
+After=rehau-adb.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/rehau-adb/vixia.py
+TimeoutStartSec=4min
+MemoryMax=48M

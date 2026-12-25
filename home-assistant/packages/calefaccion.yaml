@@ -132,3 +132,30 @@ rest_command:
     url: "http://127.0.0.1:8085/set?zone={{ zona | urlencode }}&temp={{ temperatura }}"
     method: post
     timeout: 60
+
+# Avisos do vixía (rehau-adb/vixia.py, cada 5 min): publica sensor.calefaccion_vixia
+# ("ok", "arranxando" ou "fallo") e aquí só se avisa cando pasa a fallo e cando se recupera.
+automation:
+  - id: calefaccion_vixia_aviso
+    alias: Calefacción · aviso do vixía
+    description: Avisa no móbil cando a lectura da calefacción REHAU deixa de funcionar e cando volve.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: sensor.calefaccion_vixia
+        to: fallo
+        id: fallo
+      - trigger: state
+        entity_id: sensor.calefaccion_vixia
+        from: fallo
+        to: ok
+        id: ok
+    actions:
+      - action: notify.mobile_app_o_meu_mobil
+        data:
+          title: >-
+            {{ 'Calefacción: non se le' if trigger.id == 'fallo' else 'Calefacción: volve funcionar' }}
+          message: >-
+            {% if trigger.id == 'fallo' %}{{ state_attr('sensor.calefaccion_vixia', 'problemas') | join('; ') }}.
+            Último arranxo: {{ state_attr('sensor.calefaccion_vixia', 'arranxo') or 'ningún' }}{% else %}A lectura
+            do móbil vai ben outra vez.{% endif %}
